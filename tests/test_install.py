@@ -27,9 +27,14 @@ class InstallTests(unittest.TestCase):
         curl = bin_dir / 'curl'
         curl.write_text('#!/bin/sh\ncat "$SKILL_ARCHIVE"\n')
         curl.chmod(0o755)
+        git = bin_dir / 'git'
+        git.write_text('#!/bin/sh\nfor last; do :; done\n'
+                       '[ -d "$SKILL_REPO" ] || exit 128\ncp -R "$SKILL_REPO" "$last"\n')
+        git.chmod(0o755)
         self.archive = self.home / 'upstream.tar.gz'
+        self.git_repo = self.home / 'upstream-repo'
         self.env = {**os.environ, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
-                    'SKILL_ARCHIVE': str(self.archive)}
+                    'SKILL_ARCHIVE': str(self.archive), 'SKILL_REPO': str(self.git_repo)}
         self.write_upstream('initial')
         self.repo.mkdir()
         for directory in ('scripts', 'claude-rules', 'skills'):
@@ -41,16 +46,26 @@ class InstallTests(unittest.TestCase):
             check=True, capture_output=True, text=True,
         )
 
+    @staticmethod
+    def upstream_files(version):
+        return (
+            ('SKILL.md', f'---\nname: i-have-adhd\n---\n{version}\n'.encode()),
+            ('agents/openai.yaml', b'policy: {allow_implicit_invocation: false}\n'),
+            ('agents/gemini.toml', b'description = "fixture"\n'),
+        )
+
     def write_upstream(self, version):
         with tarfile.open(self.archive, 'w:gz') as archive:
-            for name, data in (
-                ('SKILL.md', f'---\nname: i-have-adhd\n---\n{version}\n'.encode()),
-                ('agents/openai.yaml', b'policy: {allow_implicit_invocation: false}\n'),
-                ('agents/gemini.toml', b'description = "fixture"\n'),
-            ):
+            for name, data in self.upstream_files(version):
                 member = tarfile.TarInfo(f'i-have-adhd-main/skills/i-have-adhd/{name}')
                 member.size = len(data)
                 archive.addfile(member, io.BytesIO(data))
+
+    def write_git_upstream(self, version):
+        for name, data in self.upstream_files(version):
+            path = self.git_repo / 'skills/i-have-adhd' / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
 
     def install(self):
         result = subprocess.run(
@@ -59,6 +74,7 @@ class InstallTests(unittest.TestCase):
             capture_output=True, text=True, env=self.env,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.stderr = result.stderr
         backup = Path(result.stdout.split('Private backups: ')[1].strip())
         manifest = backup / 'manifest.json'
         return json.loads(manifest.read_text()) if manifest.exists() else []
@@ -120,6 +136,25 @@ class InstallTests(unittest.TestCase):
         self.install()
         for path in paths:
             self.assertIn('updated', (path / 'SKILL.md').read_text())
+
+    def test_upstream_skill_falls_back_to_git_when_tarball_is_refused(self):
+        self.archive.unlink()
+        self.write_git_upstream('from-git')
+
+        self.install()
+
+        for directory in SKILL_PATHS:
+            self.assertIn('from-git', (self.home / directory / 'i-have-adhd/SKILL.md').read_text())
+
+    def test_missing_upstream_skill_warns_without_failing_install(self):
+        self.archive.unlink()
+
+        self.install()
+
+        self.assertIn('i-have-adhd is NOT installed', self.stderr)
+        for directory in SKILL_PATHS:
+            self.assertFalse((self.home / directory / 'i-have-adhd').exists())
+            self.assert_skill_link(directory)
 
     def test_same_named_directories_have_separate_recoverable_backups(self):
         originals = {}

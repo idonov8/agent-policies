@@ -65,6 +65,9 @@ if (adhd_skill / 'SKILL.md').is_file():
             install_schedule(HOME)
         except (OSError, subprocess.SubprocessError) as error:
             print(f'Could not schedule i-have-adhd updates: {error}', file=sys.stderr)
+else:
+    # Not fatal: a failing install would also fail cloud setup scripts and block sessions.
+    print('WARNING: i-have-adhd is NOT installed: every download failed and no earlier copy exists.', file=sys.stderr)
 settings = HOME / '.gemini/settings.json'
 config = json.loads(settings.read_text()) if settings.exists() else {}
 context = config.setdefault('context', {})

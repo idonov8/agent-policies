@@ -125,8 +125,10 @@ The installer:
 It also installs [i-have-adhd](https://github.com/ayghri/i-have-adhd/tree/main/skills/i-have-adhd)
 from upstream `main` into the same global skill locations. On macOS, a user
 LaunchAgent refreshes it daily at 12:15 local time. On Linux, rerun the installer
-to refresh it. If GitHub is unavailable, installation continues using any
-previously synced copy. In a new session, use `$i-have-adhd` in Codex or
+to refresh it. If the tarball download is refused (as it is behind the GitHub
+proxy in Claude Code cloud sessions), it falls back to a shallow `git clone`.
+If GitHub is unavailable, installation continues using any previously synced
+copy, and warns loudly when there is none. In a new session, use `$i-have-adhd` in Codex or
 `/i-have-adhd` in Claude Code.
 
 It prints the backup path. `manifest.json` records which entries existed and where

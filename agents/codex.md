@@ -12,7 +12,7 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Publish or deploy only when I explicitly request it. Creating or editing a
   website does not authorize hosting, uploads, or deployment.
 - Do not push or merge to a branch that triggers deployment without that
-  authorization, except when self-merging a small PR as allowed below. Skill
+  authorization, except when merging a PR as allowed below. Skill
   defaults do not override this preference.
 
 ## Workflow and commits
@@ -32,9 +32,14 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Always open a PR when a feature or fix is finished, including when working
   locally in my checkout. Work on a branch, not the default branch. Split
   independent changes into separate PRs when that makes review easier.
-- Always start your PR description with "AI explenation" "<details>" and put all the description in it. Above the description you can put one sentense about what the PR is doing. e.g: "This PR improves performance by 60% by improving efficiency in worker proccesses"
+- Always start your PR description with "AI explanation" "<details>" and put all the description in it. Above the description you can put one sentence about what the PR is doing. e.g: "This PR improves performance by 60% by improving efficiency in worker processes"
 - When opening a PR, the top part of the description should explain the decisions that you took, and the intents behind them.
-- Only for reposotories on GitHub under Ido's username (idonov8): If a PR is very small (under 20 changed lines) and you are confident in it, merge it yourself once tests pass. Otherwise leave it for my review.
+- When I tell you to merge ("merge", "merge when green"), or the repo's own
+  instructions let agents merge, don't ask again. Watch CI yourself, merge once
+  it's green, and tell me whether the deploy went live.
+- Without that, only on GitHub repos under Ido's username (idonov8), you may
+  merge a very small PR (under 20 changed lines) yourself once tests pass, if you
+  are confident in it. Otherwise leave it for my review.
 - Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
 - Never commit screenshots into the repo. If you want to add screenshots to the PR and you're unable to upload it without comitting to the repo, send them in the thread and tell Ido to upload manually if he wants.
 - After merging a PR, delete the branch.

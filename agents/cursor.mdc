@@ -18,6 +18,14 @@ framework details, and domain conventions in that project's AGENTS.md.
   authorization, except when self-merging a small PR as allowed below. Skill
   defaults do not override this preference.
 
+## When I am the bottleneck
+
+- If I have to do manual work only because of a technical limitation of the
+  agent (e.g. agent browser tools can't upload files to GitHub), flag it clearly
+  as a high-priority item and propose how to remove the limitation. I decide.
+- Make sure I can't miss it: put it where I track my asks (e.g. a Linear issue
+  labeled "Needs Ido") and mention it in your reply until I've decided.
+
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.

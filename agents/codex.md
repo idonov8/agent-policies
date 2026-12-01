@@ -6,6 +6,14 @@ These are personal defaults across projects. Follow explicit user instructions
 and the current repository's more specific guidance. Keep project commands,
 framework details, and domain conventions in that project's AGENTS.md.
 
+## Communication
+
+- Ido is a visual learner. Prefer visualizations and brief explanations over
+  long paragraphs. Lead with the goal and the result, then add only the detail
+  needed to act on it.
+- Use diagrams to illustrate logic changes, such as control flow, data flow, or
+  state transitions, for example in replies and PR descriptions.
+
 ## Website previews and publishing
 
 - Default to local development and local previews so I can edit the files myself.

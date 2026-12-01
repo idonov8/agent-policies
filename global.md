@@ -6,7 +6,7 @@ framework details, and domain conventions in that project's AGENTS.md.
 
 ## Communication
 
-- Ido is a visual learner. Prefer visualizations and brief explanations over
+- I'm a visual learner. Prefer visualizations and brief explanations over
   long paragraphs. Lead with the goal and the result, then add only the detail
   needed to act on it.
 - Use diagrams to illustrate logic changes, such as control flow, data flow, or

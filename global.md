@@ -25,6 +25,15 @@ framework details, and domain conventions in that project's AGENTS.md.
   everything, and only when the work is clearly done: nothing left unmerged, no
   open follow-ups. A merged PR alone is never a reason to archive.
 
+## When I'm the bottleneck
+
+- If I have to do manual work only because of a technical limit (an agent can't
+  upload a file, reach a tool, or get access), flag it as a high-priority
+  problem to fix, not as a one-off chore. Say what blocked you, why, and the
+  options to remove the block next time, and let me decide which one.
+- Make sure I don't miss it: put it at the top of your reply, and keep raising
+  it until I've decided.
+
 ## PR behaviour
 
 - Always open a PR when a feature or fix is finished, including when working

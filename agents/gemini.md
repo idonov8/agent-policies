@@ -15,6 +15,16 @@ framework details, and domain conventions in that project's AGENTS.md.
   authorization, except when self-merging a small PR as allowed below. Skill
   defaults do not override this preference.
 
+## When I am the bottleneck
+
+- If I have to do manual work only because of a technical limitation of the
+  agent (e.g. it can't upload a file to GitHub, reach a tool, or get access),
+  flag it as a high-priority problem to fix, not a one-off chore. Say what
+  blocked you and propose options to remove the limitation. I decide.
+- Make sure I can't miss it: put it at the top of your reply, track it where I
+  track my asks (e.g. a Linear issue labeled "Needs Ido"), and keep raising it
+  until I've decided.
+
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.
@@ -35,6 +45,8 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Always start your PR description with "AI explenation" "<details>" and put all the description in it. Above the description you can put one sentense about what the PR is doing. e.g: "This PR improves performance by 60% by improving efficiency in worker proccesses"
 - When opening a PR, the top part of the description should explain the decisions that you took, and the intents behind them.
 - Only for reposotories on GitHub under Ido's username (idonov8): If a PR is very small (under 20 changed lines) and you are confident in it, merge it yourself once tests pass. Otherwise leave it for my review.
+- When I ask you to add something to my global instructions, open the PR and
+  merge it yourself once checks pass; I don't need to review it.
 - Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
 - Never commit screenshots into the repo. If you want to add screenshots to the PR and you're unable to upload it without comitting to the repo, send them in the thread and tell Ido to upload manually if he wants.
 - After merging a PR, delete the branch.

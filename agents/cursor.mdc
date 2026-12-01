@@ -60,8 +60,10 @@ framework details, and domain conventions in that project's AGENTS.md.
   merge it yourself once checks pass; I don't need to review it.
 - Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
 - Never commit screenshots into the repo. If you want to add screenshots to the PR and you're unable to upload it without comitting to the repo, send them in the thread and tell Ido to upload manually if he wants.
-- When a PR has no screenshots, include a visualization of its impact instead,
-  such as a diagram or a before/after table of the changed behavior.
+- When a PR has no screenshots, and only if it helps you explain, include a
+  visualization of its impact instead, such as a diagram or a before/after
+  table of the changed behavior. When a brief explanation is enough there's no
+  need for a visual.
 - After merging a PR, delete the branch.
 
 ## Comments and tests

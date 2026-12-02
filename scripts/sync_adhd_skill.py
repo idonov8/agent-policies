@@ -3,8 +3,6 @@
 import io
 import os
 from pathlib import Path
-import plistlib
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -84,36 +82,6 @@ def refresh(home):
         link.symlink_to(version.relative_to(root), target_is_directory=True)
         os.replace(link, current)
     return current
-
-
-def install_schedule(home):
-    root = home / '.local/share/i-have-adhd'
-    # Keep the job independent of the checkout used to run the installer.
-    updater = root / 'sync_adhd_skill.py'
-    with tempfile.TemporaryDirectory(dir=root) as temp:
-        staged = Path(temp) / updater.name
-        shutil.copyfile(__file__, staged)
-        os.replace(staged, updater)
-    launch_agents = home / 'Library/LaunchAgents'
-    launch_agents.mkdir(parents=True, exist_ok=True)
-    plist = launch_agents / f'{LABEL}.plist'
-    config = plistlib.dumps({
-        'Label': LABEL,
-        'ProgramArguments': [sys.executable, str(updater)],
-        'RunAtLoad': True,
-        'StartCalendarInterval': {'Hour': 12, 'Minute': 15},
-        'StandardErrorPath': str(root / 'update.log'),
-    })
-    domain = f'gui/{os.getuid()}'
-    service = f'{domain}/{LABEL}'
-    loaded = subprocess.run(['launchctl', 'print', service], capture_output=True).returncode == 0
-    if loaded and plist.is_file() and plist.read_bytes() == config:
-        return
-    if loaded:
-        subprocess.run(['launchctl', 'bootout', service], check=True)
-    if not plist.is_file() or plist.read_bytes() != config:
-        plist.write_bytes(config)
-    subprocess.run(['launchctl', 'bootstrap', domain, str(plist)], check=True)
 
 
 if __name__ == '__main__':

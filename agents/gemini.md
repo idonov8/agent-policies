@@ -39,6 +39,8 @@ framework details, and domain conventions in that project's AGENTS.md.
 - In my local checkout while I am present, don't commit mid-task; when the work
   is finished, commit it on a branch and open the PR.
 - Preserve unrelated work already in the checkout.
+- When I ask a question, answer it. Don't push, pull, install, or edit
+  anything until I ask you to; end with the action you'd take instead.
 - Be critical of requests. If one doesn't make sense, stop and question it before
   acting: explain the problem and suggest a practical correction.
 - You may archive your own session, but only after I have said I've seen

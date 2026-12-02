@@ -24,6 +24,9 @@ def install_schedule(home, script, root, label, hour, minute):
         'RunAtLoad': True,
         'StartCalendarInterval': {'Hour': hour, 'Minute': minute},
         'StandardErrorPath': str(root / 'update.log'),
+        # launchd's default PATH finds /usr/bin/git, Apple's stub, which fails until
+        # the Xcode license is accepted. Use the tools the installer itself found.
+        'EnvironmentVariables': {'PATH': os.environ.get('PATH', '/usr/bin:/bin')},
     })
     domain = f'gui/{os.getuid()}'
     service = f'{domain}/{label}'

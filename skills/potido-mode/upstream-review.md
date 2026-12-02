@@ -46,9 +46,11 @@ typo-only and formatting-only commits, and give their count.
 - An override that now replaces upstream behavior instead of adding to it. That
   is the signal to consider forking.
 
-**Installed version.** Compare the `version` in the installed pstack's
-`installed_plugins.json` entry with upstream `pstack/.cursor-plugin/plugin.json`.
-If the installed copy is behind, say so.
+**Installed version.** Check both installed copies against upstream. The
+Claude Code plugin's `version` is in `~/.claude/plugins/installed_plugins.json`,
+compared with upstream `pstack/.cursor-plugin/plugin.json`. The copy for other
+agents records its commit in `~/.local/share/pstack/current/.upstream-commit`.
+If either is behind, say so.
 
 End with a verdict and the actions waiting on Ido:
 

@@ -7,16 +7,19 @@ disable-model-invocation: true
 # Potido mode
 
 This is poteto-mode with Ido's changes on top. This file holds only the
-differences. Upstream changes to poteto-mode arrive with the pstack plugin.
+differences. The agent-policies installer installs pstack and keeps it updated.
 
 ## Load
 
-1. Read poteto-mode's `SKILL.md` in full and follow it. In Claude Code, it is
-   `<installPath>/skills/poteto-mode/SKILL.md`, with `installPath` taken from
-   the `pstack@cursor-plugins` entry in `~/.claude/plugins/installed_plugins.json`.
-   Elsewhere, load the `poteto-mode` skill. If pstack isn't installed, say so
-   and stop.
-2. Apply the overrides below. Where they disagree with poteto-mode, they win.
+1. Read poteto-mode's `SKILL.md` in full and follow it.
+   - Claude Code: `<installPath>/skills/poteto-mode/SKILL.md`, with
+     `installPath` taken from the `pstack@cursor-plugins` entry in
+     `~/.claude/plugins/installed_plugins.json`.
+   - Codex, Gemini CLI, and Cursor: `~/.agents/skills/poteto-mode/SKILL.md`.
+   - If neither exists, say so and stop.
+2. Outside Claude Code and Cursor, pstack names Cursor tools such as `Task`.
+   Map each one to your own equivalent, or skip the step with a one-line note.
+3. Apply the overrides below. Where they disagree with poteto-mode, they win.
 
 ## Overrides
 

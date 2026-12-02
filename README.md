@@ -131,6 +131,20 @@ If GitHub is unavailable, installation continues using any previously synced
 copy, and warns loudly when there is none. In a new session, use `$i-have-adhd` in Codex or
 `/i-have-adhd` in Claude Code.
 
+It also installs [pstack](https://github.com/cursor/plugins/tree/main/pstack),
+which `skills/potido-mode` builds on, in two ways:
+
+| Agent | How pstack arrives | Updates |
+| --- | --- | --- |
+| Claude Code | `claude plugin install pstack --marketplace cursor/plugins`, run only for your real home directory | The plugin updates itself |
+| Codex, Gemini CLI, Cursor | A shallow clone of `cursor/plugins` kept at `~/.local/share/pstack/current`, with each skill linked into `~/.agents/skills/` | On macOS, a LaunchAgent checks upstream daily at 12:20 and downloads only when `main` moved |
+
+Claude Code doesn't get the synced copy, so it never sees two copies of a
+skill. A personal skill with the same name as a pstack skill wins. A daily
+refresh can change existing pstack skills, but a skill pstack adds or removes is
+linked or unlinked at the next installer run. If GitHub is unavailable, the
+installer keeps the last copy and warns when there is none.
+
 It prints the backup path. `manifest.json` records which entries existed and where
 their originals were saved. Keep those backups outside Git. To restore, compare
 current entries with the manifest, preserve any later edits, then restore each
@@ -165,7 +179,7 @@ The installer sets `core.hooksPath` to `.githooks/`, so Git runs the routine ste
 | --- | --- |
 | `pre-commit` | Renders `agents/` from `global.md` and stages the result. Runs the installer when the commit adds or renames a skill. Refuses to commit while `global.md` has unstaged edits, so the generated files match what is committed. |
 | `pre-push` | Runs `render.py --check` and the installer tests; a failure blocks the push. |
-| `post-merge` | After `git pull`, re-renders and runs the installer if new skills arrived. |
+| `post-merge` | After `git pull`, re-renders and runs the installer if new skills or installer changes arrived. |
 
 To run them in an existing checkout before reinstalling, use
 `git config core.hooksPath .githooks`. Bypass a hook once with `--no-verify`.
@@ -277,7 +291,10 @@ agent-policies/
 ├── .githooks/                 # Render, test, and install automatically
 ├── scripts/
 │   ├── render.py               # Build entry points; --check detects drift
-│   └── install.py              # Back up existing entries and install links
+│   ├── install.py              # Back up existing entries and install links
+│   ├── sync_adhd_skill.py      # Refresh i-have-adhd from upstream
+│   ├── sync_pstack.py          # Refresh the pstack copy for non-Claude agents
+│   └── schedule.py             # Daily macOS LaunchAgent for the two refreshers
 ├── tests/
 │   └── test_install.py          # Installer checks in temporary directories
 └── README.md

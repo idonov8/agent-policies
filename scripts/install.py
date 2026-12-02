@@ -3,7 +3,8 @@
 from pathlib import Path
 from datetime import datetime, timezone
 import argparse, json, os, shutil, subprocess, sys, tarfile
-from sync_adhd_skill import install_schedule, refresh
+import sync_adhd_skill, sync_pstack
+from schedule import install_schedule
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--home", type=Path, default=Path.home(), help="Explicit installation home (use a temporary directory to test).")
@@ -53,7 +54,7 @@ for skill_file in sorted((ROOT / 'skills').glob('*/SKILL.md')):
     for directory in ('.agents/skills', '.claude/skills'):
         link(HOME / directory / skill.name, skill)
 try:
-    adhd_skill = refresh(HOME)
+    adhd_skill = sync_adhd_skill.refresh(HOME)
 except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as error:
     print(f'Could not refresh i-have-adhd: {error}', file=sys.stderr)
     adhd_skill = HOME / '.local/share/i-have-adhd/current'
@@ -62,12 +63,44 @@ if (adhd_skill / 'SKILL.md').is_file():
         link(HOME / directory / 'i-have-adhd', adhd_skill)
     if sys.platform == 'darwin' and HOME == Path.home().resolve():
         try:
-            install_schedule(HOME)
+            install_schedule(HOME, ROOT / 'scripts/sync_adhd_skill.py', HOME / '.local/share/i-have-adhd',
+                             sync_adhd_skill.LABEL, 12, 15)
         except (OSError, subprocess.SubprocessError) as error:
             print(f'Could not schedule i-have-adhd updates: {error}', file=sys.stderr)
 else:
     # Not fatal: a failing install would also fail cloud setup scripts and block sessions.
     print('WARNING: i-have-adhd is NOT installed: every download failed and no earlier copy exists.', file=sys.stderr)
+# pstack: Claude Code installs the plugin; other agents get a synced copy in ~/.agents/skills.
+if HOME == Path.home().resolve() and shutil.which('claude'):
+    try:
+        subprocess.run(['claude', 'plugin', 'install', 'pstack', '--marketplace', 'cursor/plugins'],
+                       check=True, timeout=300, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f'Could not install the pstack plugin for Claude Code: {error}', file=sys.stderr)
+try:
+    pstack = sync_pstack.refresh(HOME)
+except (OSError, ValueError, IndexError, subprocess.SubprocessError) as error:
+    print(f'Could not refresh pstack: {error}', file=sys.stderr)
+    pstack = HOME / '.local/share/pstack/current'
+agent_skills = HOME / '.agents/skills'
+if (pstack / 'skills/poteto-mode/SKILL.md').is_file():
+    own = {path.parent.name for path in (ROOT / 'skills').glob('*/SKILL.md')}
+    for skill_file in sorted((pstack / 'skills').glob('*/SKILL.md')):
+        if skill_file.parent.name not in own:
+            link(agent_skills / skill_file.parent.name, pstack / 'skills' / skill_file.parent.name)
+    if sys.platform == 'darwin' and HOME == Path.home().resolve():
+        try:
+            install_schedule(HOME, ROOT / 'scripts/sync_pstack.py', HOME / '.local/share/pstack',
+                             sync_pstack.LABEL, 12, 20)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f'Could not schedule pstack updates: {error}', file=sys.stderr)
+else:
+    print('WARNING: pstack is NOT installed for Codex, Gemini or Cursor: the download failed and no earlier copy exists.', file=sys.stderr)
+# Remove links to skills that pstack has since deleted upstream.
+for entry in sorted(agent_skills.iterdir()) if agent_skills.is_dir() else []:
+    if entry.is_symlink() and not entry.exists() and '.local/share/pstack/current/skills/' in os.readlink(entry):
+        save(entry)
+        entry.unlink()
 settings = HOME / '.gemini/settings.json'
 config = json.loads(settings.read_text()) if settings.exists() else {}
 context = config.setdefault('context', {})

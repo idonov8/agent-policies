@@ -28,9 +28,6 @@ differences. The agent-policies installer installs pstack and keeps it updated.
 Ido's global instructions and the repo's `AGENTS.md` beat poteto-mode, its
 playbooks, and `worker.md` when they conflict. Known conflicts:
 
-- PR descriptions use Ido's format: one sentence, then a visible
-  "## AI explanation" heading, then the signature. Put poteto's `Why`,
-  `What changed`, and other headings under it. Don't use `<details>`.
 - Branching, committing, merging, and pushing follow Ido's rules and the repo's
   `AGENTS.md`, not the playbooks.
 

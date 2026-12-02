@@ -55,9 +55,8 @@ framework details, and domain conventions in that project's AGENTS.md.
   independent changes into separate PRs when that makes review easier.
 - Start every PR description with one sentence about what the PR does, e.g.
   "This PR improves performance by 60% by improving efficiency in worker
-  processes". Put the rest under a visible "## AI explanation" heading. Don't
-  hide it in a `<details>` toggle.
-- When opening a PR, the top part of the description should explain the decisions that you took, and the intents behind them.
+  processes". Then explain the decisions you took and the intent behind them.
+  Keep it all visible: no `<details>` toggle.
 - Only for reposotories on GitHub under Ido's username (idonov8): If a PR is very small (under 20 changed lines) and you are confident in it, merge it yourself once tests pass. Otherwise leave it for my review.
 - When I ask you to add something to my global instructions, open the PR and
   merge it yourself once checks pass; I don't need to review it.

@@ -28,14 +28,24 @@ class InstallTests(unittest.TestCase):
         curl.write_text('#!/bin/sh\ncat "$SKILL_ARCHIVE"\n')
         curl.chmod(0o755)
         git = bin_dir / 'git'
-        git.write_text('#!/bin/sh\nfor last; do :; done\n'
-                       '[ -d "$SKILL_REPO" ] || exit 128\ncp -R "$SKILL_REPO" "$last"\n')
+        git.write_text('#!/bin/sh\n'
+                       'case "$*" in\n'
+                       '  *ls-remote*cursor/plugins*) [ -d "$PSTACK_REPO" ] || exit 128\n'
+                       '    printf "%s\\trefs/heads/main\\n" "$PSTACK_SHA"; exit 0;;\n'
+                       '  *cursor/plugins*) src=$PSTACK_REPO;;\n'
+                       '  *) src=$SKILL_REPO;;\n'
+                       'esac\n'
+                       'for last; do :; done\n'
+                       '[ -d "$src" ] || exit 128\ncp -R "$src" "$last"\n')
         git.chmod(0o755)
         self.archive = self.home / 'upstream.tar.gz'
         self.git_repo = self.home / 'upstream-repo'
+        self.pstack_repo = self.home / 'pstack-upstream'
         self.env = {**os.environ, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
-                    'SKILL_ARCHIVE': str(self.archive), 'SKILL_REPO': str(self.git_repo)}
+                    'SKILL_ARCHIVE': str(self.archive), 'SKILL_REPO': str(self.git_repo),
+                    'PSTACK_REPO': str(self.pstack_repo), 'PSTACK_SHA': 'a' * 40}
         self.write_upstream('initial')
+        self.write_pstack('initial', ('poteto-mode', 'principle-laziness-protocol'))
         self.repo.mkdir()
         for directory in ('scripts', 'claude-rules', 'skills'):
             shutil.copytree(ROOT / directory, self.repo / directory)
@@ -66,6 +76,13 @@ class InstallTests(unittest.TestCase):
             path = self.git_repo / 'skills/i-have-adhd' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
+
+    def write_pstack(self, version, skills):
+        shutil.rmtree(self.pstack_repo, ignore_errors=True)
+        for name in skills:
+            path = self.pstack_repo / 'pstack/skills' / name / 'SKILL.md'
+            path.parent.mkdir(parents=True)
+            path.write_text(f'---\nname: {name}\n---\n{version}\n')
 
     def install(self):
         result = subprocess.run(
@@ -155,6 +172,43 @@ class InstallTests(unittest.TestCase):
         for directory in SKILL_PATHS:
             self.assertFalse((self.home / directory / 'i-have-adhd').exists())
             self.assert_skill_link(directory)
+
+    def test_pstack_skills_install_for_other_agents_through_current(self):
+        own = self.repo / 'skills/principle-laziness-protocol/SKILL.md'
+        own.parent.mkdir()
+        own.write_text('---\nname: principle-laziness-protocol\n---\nmine\n')
+
+        self.install()
+
+        installed = self.home / '.agents/skills/poteto-mode'
+        self.assertTrue(installed.is_symlink())
+        self.assertIn('.local/share/pstack/current/skills/poteto-mode', os.readlink(installed))
+        self.assertIn('initial', (installed / 'SKILL.md').read_text())
+        self.assertFalse((self.home / '.claude/skills/poteto-mode').exists())
+        self.assert_skill_link('.agents/skills', 'principle-laziness-protocol')
+
+    def test_pstack_refreshes_only_when_upstream_moves_and_prunes_removed_skills(self):
+        self.install()
+        current = (self.home / '.local/share/pstack/current').resolve()
+
+        self.write_pstack('unchanged-sha', ('poteto-mode',))
+        self.install()
+        self.assertEqual((self.home / '.local/share/pstack/current').resolve(), current)
+
+        self.env['PSTACK_SHA'] = 'b' * 40
+        self.install()
+        skills = self.home / '.agents/skills'
+        self.assertIn('unchanged-sha', (skills / 'poteto-mode/SKILL.md').read_text())
+        self.assertFalse(os.path.lexists(skills / 'principle-laziness-protocol'))
+
+    def test_missing_pstack_warns_without_failing_install(self):
+        shutil.rmtree(self.pstack_repo)
+
+        self.install()
+
+        self.assertIn('pstack is NOT installed', self.stderr)
+        self.assertFalse((self.home / '.agents/skills/poteto-mode').exists())
+        self.assert_skill_link('.agents/skills')
 
     def test_same_named_directories_have_separate_recoverable_backups(self):
         originals = {}

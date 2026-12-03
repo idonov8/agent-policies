@@ -230,8 +230,8 @@ environment is rebuilt.
 
 ## Add a personal skill
 
-Copy `skills/example-workflow/` to `skills/<skill-name>/`. Update the `name` and
-`description` in its YAML frontmatter, then replace the body with the workflow.
+Create `skills/<skill-name>/SKILL.md`. Start it with YAML frontmatter holding
+`name: <skill-name>` and a `description`, then write the workflow as the body.
 The description tells an agent when to select the skill. Keep standing rules in
 `global.md` and application-specific workflows in that application's repository.
 

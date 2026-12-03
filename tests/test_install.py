@@ -50,6 +50,9 @@ class InstallTests(unittest.TestCase):
         for directory in ('scripts', 'claude-rules', 'skills'):
             shutil.copytree(ROOT / directory, self.repo / directory)
         shutil.copy2(ROOT / 'global.md', self.repo / 'global.md')
+        fixture = self.repo / 'skills/fixture-skill'
+        fixture.mkdir()
+        (fixture / 'SKILL.md').write_text('---\nname: fixture-skill\ndescription: Test fixture\n---\n')
         (self.repo / 'agents').mkdir()
         subprocess.run(
             [sys.executable, str(self.repo / 'scripts/render.py')],
@@ -96,7 +99,7 @@ class InstallTests(unittest.TestCase):
         manifest = backup / 'manifest.json'
         return json.loads(manifest.read_text()) if manifest.exists() else []
 
-    def assert_skill_link(self, directory, name='example-workflow'):
+    def assert_skill_link(self, directory, name='fixture-skill'):
         installed = self.home / directory / name
         self.assertTrue(installed.is_symlink())
         self.assertFalse(os.path.isabs(os.readlink(installed)))
@@ -114,7 +117,7 @@ class InstallTests(unittest.TestCase):
         auth = self.home / '.codex/auth.json'
         auth.parent.mkdir()
         auth.write_text('existing credentials')
-        helper = self.repo / 'skills/example-workflow/scripts/helper.txt'
+        helper = self.repo / 'skills/fixture-skill/scripts/helper.txt'
         helper.parent.mkdir()
         helper.write_text('Bundled resource')
         for name in ('not-a-skill', '.hidden'):
@@ -130,7 +133,7 @@ class InstallTests(unittest.TestCase):
             self.assert_skill_link(directory)
             self.assert_skill_link(directory, 'second-skill')
             self.assertEqual((self.home / directory / 'other-skill/SKILL.md').read_text(), 'Unrelated skill')
-            self.assertEqual((self.home / directory / 'example-workflow/scripts/helper.txt').read_text(), 'Bundled resource')
+            self.assertEqual((self.home / directory / 'fixture-skill/scripts/helper.txt').read_text(), 'Bundled resource')
             self.assertFalse((self.home / directory / 'not-a-skill').exists())
             self.assertFalse((self.home / directory / '.hidden').exists())
         expected = {'theme': 'custom', 'context': {'fileName': ['CUSTOM.md', 'AGENTS.md']}}
@@ -218,6 +221,15 @@ class InstallTests(unittest.TestCase):
         self.assertIn('unchanged-sha', (skills / 'poteto-mode/SKILL.md').read_text())
         self.assertFalse(os.path.lexists(skills / 'principle-laziness-protocol'))
 
+    def test_removed_personal_skill_loses_its_links(self):
+        self.install()
+        shutil.rmtree(self.repo / 'skills/fixture-skill')
+
+        self.install()
+
+        for directory in SKILL_PATHS:
+            self.assertFalse(os.path.lexists(self.home / directory / 'fixture-skill'))
+
     def test_missing_pstack_warns_without_failing_install(self):
         shutil.rmtree(self.pstack_repo)
 
@@ -230,7 +242,7 @@ class InstallTests(unittest.TestCase):
     def test_same_named_directories_have_separate_recoverable_backups(self):
         originals = {}
         for directory in SKILL_PATHS:
-            skill = self.home / directory / 'example-workflow'
+            skill = self.home / directory / 'fixture-skill'
             skill.mkdir(parents=True)
             (skill / 'SKILL.md').write_text(directory)
             originals[str(skill)] = directory
@@ -249,10 +261,10 @@ class InstallTests(unittest.TestCase):
             self.assert_skill_link(directory)
 
     def test_conflicting_file_and_broken_symlink_are_recorded(self):
-        existing_file = self.home / '.agents/skills/example-workflow'
+        existing_file = self.home / '.agents/skills/fixture-skill'
         existing_file.parent.mkdir(parents=True)
         existing_file.write_text('Previous file')
-        existing_link = self.home / '.claude/skills/example-workflow'
+        existing_link = self.home / '.claude/skills/fixture-skill'
         existing_link.parent.mkdir(parents=True)
         existing_link.symlink_to('missing-skill')
 

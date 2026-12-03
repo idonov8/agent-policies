@@ -96,11 +96,15 @@ if (pstack / 'skills/poteto-mode/SKILL.md').is_file():
             print(f'Could not schedule pstack updates: {error}', file=sys.stderr)
 else:
     print('WARNING: pstack is NOT installed for Codex, Gemini or Cursor: the download failed and no earlier copy exists.', file=sys.stderr)
-# Remove links to skills that pstack has since deleted upstream.
-for entry in sorted(agent_skills.iterdir()) if agent_skills.is_dir() else []:
-    if entry.is_symlink() and not entry.exists() and '.local/share/pstack/current/skills/' in os.readlink(entry):
-        save(entry)
-        entry.unlink()
+# Remove links to skills since deleted from this repo or from pstack upstream.
+for folder in (HOME / '.agents/skills', HOME / '.claude/skills'):
+    for entry in sorted(folder.iterdir()) if folder.is_dir() else []:
+        if not entry.is_symlink() or entry.exists():
+            continue
+        target = Path(os.path.normpath(entry.parent / os.readlink(entry)))
+        if target.parent == ROOT / 'skills' or '.local/share/pstack/current/skills/' in str(target):
+            save(entry)
+            entry.unlink()
 def write_json(settings, config):
     save(settings)
     mode = settings.stat().st_mode & 0o777 if settings.exists() else 0o600

@@ -138,6 +138,23 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(auth.read_text(), 'existing credentials')
         self.assertEqual(self.install(), [])
 
+    def test_cloud_session_start_refresh_hook_keeps_other_hooks(self):
+        settings = self.home / '.claude/settings.json'
+        settings.parent.mkdir()
+        own = {'hooks': [{'type': 'command', 'command': 'echo mine'}]}
+        settings.write_text(json.dumps({'model': 'opus', 'hooks': {'SessionStart': [own]}}))
+
+        self.install()
+        self.assertEqual(self.install(), [])
+
+        config = json.loads(settings.read_text())
+        self.assertEqual(config['model'], 'opus')
+        starts = config['hooks']['SessionStart']
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(starts[0], own)
+        command = starts[1]['hooks'][0]['command']
+        self.assertEqual(command, str(self.repo / 'scripts/session_start.sh'))
+
     def test_upstream_skill_refreshes_and_survives_failed_download(self):
         self.install()
         paths = [self.home / directory / 'i-have-adhd' for directory in SKILL_PATHS]

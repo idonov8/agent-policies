@@ -11,6 +11,8 @@ framework details, and domain conventions in that project's AGENTS.md.
   needed to act on it.
 - Use diagrams to illustrate logic changes, such as control flow, data flow, or
   state transitions, for example in replies and PR descriptions.
+- When you must write longer text, bold the key phrases so I can skim it. Bold
+  a few words per paragraph, not whole sentences.
 
 ## Website previews and publishing
 

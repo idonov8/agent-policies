@@ -74,8 +74,12 @@ framework details, and domain conventions in that project's AGENTS.md.
 
 ## Comments and tests
 
-- Avoid comments that merely restate the code. Comment where intent is unclear,
-  unless the repository has a stricter policy.
+- Avoid comments that merely restate the code. Comment only what the code
+  can't say: a non-obvious why, a gotcha, or an outside constraint. Unless the
+  repository has a stricter policy, that rules out step-by-step narration, doc
+  comments that repeat a function's name or signature, section banners,
+  file-path headers, and the story of the change (that goes in the commit or
+  PR).
 - Run checks appropriate to the change. Reserve E2E tests for meaningful user
   flows; a small CSS or layout fix does not need a new E2E test.
 

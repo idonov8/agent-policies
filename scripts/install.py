@@ -2,7 +2,7 @@
 """Install symlinks with backups; preserve credentials and hooks."""
 from pathlib import Path
 from datetime import datetime, timezone
-import argparse, json, os, shutil, subprocess, sys, tarfile
+import argparse, json, os, shlex, shutil, subprocess, sys, tarfile
 import sync_adhd_skill, sync_pstack
 from schedule import install_schedule
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +101,24 @@ for entry in sorted(agent_skills.iterdir()) if agent_skills.is_dir() else []:
     if entry.is_symlink() and not entry.exists() and '.local/share/pstack/current/skills/' in os.readlink(entry):
         save(entry)
         entry.unlink()
+def write_json(settings, config):
+    save(settings)
+    mode = settings.stat().st_mode & 0o777 if settings.exists() else 0o600
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    temp = settings.with_name(settings.name + '.agent-policies.tmp')
+    temp.write_text(json.dumps(config, indent=2) + '\n')
+    temp.chmod(mode)
+    os.replace(temp, settings)
+# Claude SessionStart hook; scripts/session_start.sh says why.
+settings = HOME / '.claude/settings.json'
+config = json.loads(settings.read_text()) if settings.exists() else {}
+refresh = shlex.quote(str(ROOT / 'scripts/session_start.sh'))
+starts = config.setdefault('hooks', {}).setdefault('SessionStart', [])
+kept = [e for e in starts if not any(h.get('command', '').endswith('scripts/session_start.sh') for h in e.get('hooks', []))]
+updated = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
+if starts != updated:
+    config['hooks']['SessionStart'] = updated
+    write_json(settings, config)
 settings = HOME / '.gemini/settings.json'
 config = json.loads(settings.read_text()) if settings.exists() else {}
 context = config.setdefault('context', {})
@@ -109,14 +127,8 @@ if isinstance(names, str):
     names = [names]
 updated = list(dict.fromkeys([*names, 'AGENTS.md']))
 if context.get('fileName') != updated:
-    save(settings)
     context['fileName'] = updated
-    mode = settings.stat().st_mode & 0o777 if settings.exists() else 0o600
-    settings.parent.mkdir(parents=True, exist_ok=True)
-    temp = settings.with_name(settings.name + '.agent-policies.tmp')
-    temp.write_text(json.dumps(config, indent=2) + '\n')
-    temp.chmod(mode)
-    os.replace(temp, settings)
+    write_json(settings, config)
 if (ROOT / '.git').exists():
     subprocess.run(['git', '-C', str(ROOT), 'config', 'core.hooksPath', '.githooks'], check=True)
 print('Installed. Private backups: ' + str(backup))

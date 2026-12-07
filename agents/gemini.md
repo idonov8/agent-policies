@@ -15,6 +15,9 @@ framework details, and domain conventions in that project's AGENTS.md.
   state transitions, for example in replies and PR descriptions.
 - When you must write longer text, bold the key phrases so I can skim it. Bold
   a few words per paragraph, not whole sentences.
+- When you make a mistake, don't say "You're right" or apologize; say what led
+  you to it, such as an assumption you didn't check. When I correct you, verify
+  the correction first, and if I'm wrong, say so.
 
 ## Website previews and publishing
 

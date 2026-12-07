@@ -1,7 +1,6 @@
 ---
 name: potido-mode
-description: "Ido's version of pstack's poteto-mode. Use when the user types /potido-mode or asks for potido mode. Runs poteto-mode with Ido's principles and overrides on top."
-disable-model-invocation: true
+description: "Ido's version of pstack's poteto-mode. Use when the user types /potido-mode, or when Ido or a task brief asks for potido mode or poteto-mode. Runs poteto-mode with Ido's principles and overrides on top."
 ---
 
 # Potido mode

@@ -23,18 +23,10 @@ Read `git log --reverse <reviewed_commit>..<new> -- pstack` and the diff. If the
 diff is too large to read in one pass, split it by folder across subagents and
 merge their summaries.
 
-## 3. Report in this thread
-
-Open with one line: the version range and the verdict.
-
-**What changed.** A table grouped by area: principles, poteto-mode (index,
-non-negotiables, `worker.md`), playbooks, other skills (added, removed,
-renamed), and docs. Give one row per change. Say what it changes for Ido and
-link the commit as `https://github.com/cursor/plugins/commit/<sha>`. Skip
-typo-only and formatting-only commits, and give their count.
+## 3. Check
 
 **Divergence.** Check every override and added principle in
-`skills/potido-mode/SKILL.md` against the changes. Flag each case of:
+`skills/potido-mode/SKILL.md` against the changes. Look for:
 
 - An upstream change that now covers, contradicts, or overlaps an added
   principle. Check Laziness Protocol and Redesign from First Principles against
@@ -46,19 +38,33 @@ typo-only and formatting-only commits, and give their count.
 - An override that now replaces upstream behavior instead of adding to it. That
   is the signal to consider forking.
 
-**Installed version.** Check both installed copies against upstream. The
-Claude Code plugin's `version` is in `~/.claude/plugins/installed_plugins.json`,
-compared with upstream `pstack/.cursor-plugin/plugin.json`. The copy for other
-agents records its commit in `~/.local/share/pstack/current/.upstream-commit`.
-If either is behind, say so.
+**Installed copies.** The Claude Code plugin's `version` is in
+`~/.claude/plugins/installed_plugins.json`; compare it with upstream
+`pstack/.cursor-plugin/plugin.json`. The copy for other agents records its
+commit in `~/.local/share/pstack/current/.upstream-commit`, and every skill in
+it should be linked in `~/.agents/skills`.
 
-End with a verdict and the actions waiting on Ido:
+The verdict is one of:
 
 - **In sync.** Nothing to do.
 - **Needs overlay edit.** Show the proposed diff to `potido-mode/SKILL.md`.
 - **Consider forking.** Say which overrides replace upstream behavior.
 
-## 4. Record the review
+## 4. Report in this thread
+
+Keep it short: Ido reads it to decide whether to act. Report findings, not the
+checks that passed.
+
+1. One line: the version range and the verdict.
+2. What changed, as a few bullets, one per change that matters to Ido, each
+   with its commit link (`https://github.com/cursor/plugins/commit/<sha>`).
+   Merge small related changes, and skip typo-only and formatting-only ones.
+3. Only when something needs attention: each divergence or install problem,
+   and the action you propose. When all is well, one line says so.
+
+No tables or per-check rows unless several findings need comparing.
+
+## 5. Record the review
 
 Don't edit `potido-mode/SKILL.md`. Ido decides on overlay edits in this thread.
 

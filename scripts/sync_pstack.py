@@ -2,7 +2,8 @@
 """Keep a local copy of pstack for agents that can't install it as a plugin.
 
 Claude Code gets pstack as a plugin. Codex, Gemini CLI and Cursor read skills
-from ~/.agents/skills, so the installer links this copy's skills there.
+from ~/.agents/skills, so the installer links this copy's skills there, and the
+daily run links skills added upstream since.
 """
 import os
 from pathlib import Path
@@ -54,5 +55,25 @@ def refresh(home):
     return current
 
 
+def link_skills(home, current):
+    """Link new pstack skills and drop links to removed ones.
+
+    Never replaces an existing entry: a skill of the same name from
+    agent-policies wins, and the installer settles real conflicts.
+    """
+    skills = home / '.agents/skills'
+    skills.mkdir(parents=True, exist_ok=True)
+    for skill_file in (current / 'skills').glob('*/SKILL.md'):
+        entry = skills / skill_file.parent.name
+        if not os.path.lexists(entry):
+            target = current / 'skills' / skill_file.parent.name
+            entry.symlink_to(os.path.relpath(target, skills), target_is_directory=True)
+    for entry in skills.iterdir():
+        if entry.is_symlink() and not entry.exists() and \
+                '.local/share/pstack/current/skills/' in os.readlink(entry):
+            entry.unlink()
+
+
 if __name__ == '__main__':
-    refresh(Path.home())
+    home = Path.home()
+    link_skills(home, refresh(home))

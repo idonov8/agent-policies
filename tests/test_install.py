@@ -221,6 +221,31 @@ class InstallTests(unittest.TestCase):
         self.assertIn('unchanged-sha', (skills / 'poteto-mode/SKILL.md').read_text())
         self.assertFalse(os.path.lexists(skills / 'principle-laziness-protocol'))
 
+    def test_daily_pstack_sync_links_new_skills_and_drops_removed_ones(self):
+        own = self.repo / 'skills/principle-laziness-protocol/SKILL.md'
+        own.parent.mkdir()
+        own.write_text('---\nname: principle-laziness-protocol\n---\nmine\n')
+        self.install()
+        skills = self.home / '.agents/skills'
+        self.env['HOME'] = str(self.home)
+
+        self.write_pstack('newer', ('poteto-mode', 'principle-laziness-protocol', 'no-prose'))
+        self.env['PSTACK_SHA'] = 'b' * 40
+        self.sync_pstack()
+        self.assertIn('.local/share/pstack/current/skills/no-prose', os.readlink(skills / 'no-prose'))
+        self.assertIn('newer', (skills / 'no-prose/SKILL.md').read_text())
+        self.assert_skill_link('.agents/skills', 'principle-laziness-protocol')
+
+        self.write_pstack('newest', ('poteto-mode',))
+        self.env['PSTACK_SHA'] = 'c' * 40
+        self.sync_pstack()
+        self.assertFalse(os.path.lexists(skills / 'no-prose'))
+        self.assert_skill_link('.agents/skills', 'principle-laziness-protocol')
+
+    def sync_pstack(self):
+        subprocess.run([sys.executable, str(self.repo / 'scripts/sync_pstack.py')],
+                       check=True, capture_output=True, text=True, env=self.env)
+
     def test_removed_personal_skill_loses_its_links(self):
         self.install()
         shutil.rmtree(self.repo / 'skills/fixture-skill')

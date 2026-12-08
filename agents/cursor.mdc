@@ -86,13 +86,6 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Run checks appropriate to the change. Reserve E2E tests for meaningful user
   flows; a small CSS or layout fix does not need a new E2E test.
 
-## Analytics
-
-- In projects that already collect product analytics, use the project's wrapper;
-  do not call vendor globals such as window.posthog directly in new code.
-- In those projects, new user-facing features should include an exposure event
-  and an outcome event. Name events snake_case, past tense for actions.
-
 ## Delegation
 
 You may delegate tasks to models of other providers through the Codex or Claude

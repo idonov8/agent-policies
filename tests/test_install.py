@@ -47,7 +47,7 @@ class InstallTests(unittest.TestCase):
         self.write_upstream('initial')
         self.write_pstack('initial', ('poteto-mode', 'principle-laziness-protocol'))
         self.repo.mkdir()
-        for directory in ('scripts', 'claude-rules', 'skills'):
+        for directory in ('scripts', 'skills'):
             shutil.copytree(ROOT / directory, self.repo / directory)
         shutil.copy2(ROOT / 'global.md', self.repo / 'global.md')
         fixture = self.repo / 'skills/fixture-skill'
@@ -301,6 +301,15 @@ class InstallTests(unittest.TestCase):
         for directory in SKILL_PATHS:
             self.assert_skill_link(directory)
 
+    def test_install_removes_the_old_claude_rules_link(self):
+        rules = self.home / '.claude/rules'
+        rules.parent.mkdir(parents=True)
+        rules.symlink_to(self.repo / 'claude-rules')
+
+        self.install()
+
+        self.assertFalse(rules.is_symlink())
+
     def test_policy_installation_still_works_without_skills(self):
         shutil.rmtree(self.repo / 'skills')
 
@@ -310,7 +319,6 @@ class InstallTests(unittest.TestCase):
             ('.codex/AGENTS.md', 'agents/codex.md'),
             ('.gemini/GEMINI.md', 'agents/gemini.md'),
             ('.claude/CLAUDE.md', 'global.md'),
-            ('.claude/rules', 'claude-rules'),
             ('.cursor/rules/global.mdc', 'agents/cursor.mdc'),
         ):
             self.assertEqual((self.home / location).resolve(), self.repo / target)

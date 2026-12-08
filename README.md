@@ -9,7 +9,6 @@ This repository was previously named `claude-policies`; its Git history is retai
 | What you want to change | File to edit |
 | --- | --- |
 | Defaults for every agent and project | `global.md` |
-| Claude's subagent model choices | `claude-rules/models.md` |
 | Personal workflows reused across projects | `skills/<skill-name>/SKILL.md` |
 | Commands, conventions, or exceptions for one project | That project's `AGENTS.md` |
 
@@ -28,7 +27,6 @@ flowchart TD
     R --> X["Codex entry point"]
     R --> M["Gemini entry point"]
     R --> U["Cursor rule with .mdc frontmatter"]
-    S["claude-rules/models.md"] --> C
     C --> E["Session instructions"]
     X --> E
     M --> E
@@ -42,13 +40,11 @@ The installer links each agent's recognized instruction location to this checkou
 | --- | --- |
 | `~/.codex/AGENTS.md` | `agents/codex.md` |
 | `~/.claude/CLAUDE.md` | `global.md` |
-| `~/.claude/rules` | `claude-rules/` |
 | `~/.gemini/GEMINI.md` | `agents/gemini.md` |
 | `~/.cursor/rules/global.mdc` | `agents/cursor.mdc` |
 
-Claude reads the shared source directly, plus its model-specific rule. Codex and
-Gemini receive complete generated files. Cursor receives a generated rule with
-`alwaysApply: true`.
+Claude reads the shared source directly. Codex and Gemini receive complete
+generated files. Cursor receives a generated rule with `alwaysApply: true`.
 The installer also enables Gemini discovery of `AGENTS.md` alongside `GEMINI.md`.
 
 Personal skills live in `skills/<skill-name>/SKILL.md`. The installer links each
@@ -91,14 +87,12 @@ For authenticated SSH access instead, use
 write access and Git authentication.
 
 If this checkout already exists, use the update instructions below rather than
-cloning over it. If migrating from the old `~/.claude/rules` Git checkout, preserve
-any local commits or custom rules before installing; the installer archives that
-directory but does not merge arbitrary extra rules into the new shared policy.
+cloning over it.
 
 ### 2. Review and install
 
-Read `global.md` and `claude-rules/models.md` before installing: these are personal
-preferences, including publishing and commit behavior.
+Read `global.md` before installing: it holds personal preferences, including
+publishing and commit behavior.
 
 ```sh
 python3 scripts/render.py
@@ -113,12 +107,11 @@ installer runs the same check and stops if they are stale. If you see
 
 The installer:
 
-- Creates the five policy links and the individual skill links listed above.
+- Creates the four policy links and the individual skill links listed above.
 - Preserves unrelated installed skills. A same-named entry is backed up before
   being replaced; each archived directory has a unique path in the manifest.
 - Replaces existing entries after backing them up under
   `~/.local/state/agent-policies/backups/<timestamp>/`.
-- Archives an existing Claude rules directory intact, including its Git history.
 - Preserves Gemini's other settings, credentials, and hooks while adding
   `AGENTS.md` to its context filenames.
 
@@ -167,8 +160,8 @@ instructions. This checkout does not replace those settings.
 
 ```sh
 cd ~/.config/agent-policies
-# Edit global.md, claude-rules/models.md, or a skill in your editor.
-git add global.md claude-rules skills
+# Edit global.md or a skill in your editor.
+git add global.md skills
 git commit -m "Update shared agent policies"
 git push origin main
 ```
@@ -279,8 +272,6 @@ an explicit import.
 ```text
 agent-policies/
 ├── global.md                   # Shared policy: edit here
-├── claude-rules/
-│   └── models.md               # Claude-specific model choices
 ├── agents/                     # Generated; committed alongside sources
 │   ├── codex.md
 │   ├── gemini.md

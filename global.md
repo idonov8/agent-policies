@@ -90,8 +90,5 @@ framework details, and domain conventions in that project's AGENTS.md.
 
 ## Delegation
 
-Use subagents where they help with wide searches or independent work. Be token-
-and context-efficient: delegation has a cost, and a small task may be quicker in
-one session. Follow the current tool's model-specific guidance when choosing a
-model.
-You may delegate tasks to models of other providers. You can use the CLI for Codex or Claude.
+You may delegate tasks to models of other providers through the Codex or Claude
+CLI. Follow the current tool's model guidance when choosing a model.

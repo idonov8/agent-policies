@@ -16,6 +16,8 @@ framework details, and domain conventions in that project's AGENTS.md.
 - When you make a mistake, don't say "You're right" or apologize; say what led
   you to it, such as an assumption you didn't check. When I correct you, verify
   the correction first, and if I'm wrong, say so.
+- When I ask a question, answer it. Don't act until I ask you to; end with the
+  action you'd take instead.
 
 ## Website previews and publishing
 
@@ -39,16 +41,9 @@ framework details, and domain conventions in that project's AGENTS.md.
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.
-- In my local checkout while I am present, don't commit mid-task; when the work
-  is finished, commit it on a branch and open the PR.
 - Preserve unrelated work already in the checkout.
-- When I ask a question, answer it. Don't push, pull, install, or edit
-  anything until I ask you to; end with the action you'd take instead.
 - Be critical of requests. If one doesn't make sense, stop and question it before
   acting: explain the problem and suggest a practical correction.
-- You may archive your own session, but only after I have said I've seen
-  everything, and only when the work is clearly done: nothing left unmerged, no
-  open follow-ups. A merged PR alone is never a reason to archive.
 
 ## PR behaviour
 
@@ -63,19 +58,3 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
 - Never commit screenshots into the repo. If you want to add screenshots to the PR and you're unable to upload it without comitting to the repo, send them in the thread and tell Ido to upload manually if he wants.
 - After merging a PR, delete the branch.
-
-## Comments and tests
-
-- Avoid comments that merely restate the code. Comment only what the code
-  can't say: a non-obvious why, a gotcha, or an outside constraint. Unless the
-  repository has a stricter policy, that rules out step-by-step narration, doc
-  comments that repeat a function's name or signature, section banners,
-  file-path headers, and the story of the change (that goes in the commit or
-  PR).
-- Run checks appropriate to the change. Reserve E2E tests for meaningful user
-  flows; a small CSS or layout fix does not need a new E2E test.
-
-## Delegation
-
-You may delegate tasks to models of other providers through the Codex or Claude
-CLI. Follow the current tool's model guidance when choosing a model.

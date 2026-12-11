@@ -34,8 +34,7 @@ framework details, and domain conventions in that project's AGENTS.md.
   agent (e.g. it can't upload a file to GitHub, reach a tool, or get access),
   flag it as a high-priority problem to fix, not a one-off chore. Say what
   blocked you and propose options to remove the limitation. I decide.
-- Make sure I can't miss it: put it at the top of your reply, track it where I
-  track my asks (e.g. a Linear issue labeled "Needs Ido"), and keep raising it
+- Make sure I can't miss it: put it at the top of your reply and keep raising it
   until I've decided.
 
 ## Workflow and commits

@@ -41,7 +41,7 @@ class InstallTests(unittest.TestCase):
         self.archive = self.home / 'upstream.tar.gz'
         self.git_repo = self.home / 'upstream-repo'
         self.pstack_repo = self.home / 'pstack-upstream'
-        self.env = {**os.environ, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+        self.env = {**{k: v for k, v in os.environ.items() if k != 'CLAUDE_CONFIG_DIR'}, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                     'SKILL_ARCHIVE': str(self.archive), 'SKILL_REPO': str(self.git_repo),
                     'PSTACK_REPO': str(self.pstack_repo), 'PSTACK_SHA': 'a' * 40}
         self.write_upstream('initial')
@@ -140,6 +140,20 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(json.loads(settings.read_text()), expected)
         self.assertEqual(auth.read_text(), 'existing credentials')
         self.assertEqual(self.install(), [])
+
+    def test_claude_profiles_get_policy_skills_and_hook(self):
+        (self.home / '.claude-work').mkdir()
+        (self.home / '.claude-work/.claude.json').write_text('{}')
+        (self.home / '.claude-notes').mkdir()
+
+        self.install()
+        self.assertEqual(self.install(), [])
+
+        self.assertEqual((self.home / '.claude-work/CLAUDE.md').resolve(), self.repo / 'global.md')
+        self.assert_skill_link('.claude-work/skills')
+        hook = json.loads((self.home / '.claude-work/settings.json').read_text())['hooks']['SessionStart']
+        self.assertEqual(hook[0]['hooks'][0]['command'], str(self.repo / 'scripts/session_start.sh'))
+        self.assertEqual(list((self.home / '.claude-notes').iterdir()), [])
 
     def test_cloud_session_start_refresh_hook_keeps_other_hooks(self):
         settings = self.home / '.claude/settings.json'

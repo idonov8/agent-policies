@@ -9,6 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("--home", type=Path, default=Path.home(), help="Explicit installation home (use a temporary directory to test).")
 HOME = parser.parse_args().home.expanduser().resolve()
+# Claude Code profiles run with CLAUDE_CONFIG_DIR=~/.claude-<name>; each keeps its own .claude.json there.
+CLAUDE_DIRS = [HOME / '.claude', *sorted(path.parent for path in HOME.glob('.claude-*/.claude.json'))]
+SKILL_DIRS = [HOME / '.agents/skills', *(directory / 'skills' for directory in CLAUDE_DIRS)]
 subprocess.run(['python3', str(ROOT / 'scripts/render.py'), '--check'], check=True)
 backup = HOME / '.local/state/agent-policies/backups' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
 backup.mkdir(parents=True, mode=0o700)
@@ -43,7 +46,8 @@ def link(path, target):
     path.symlink_to(os.path.relpath(target, path.parent), target_is_directory=target.is_dir())
 link(HOME / '.codex/AGENTS.md', ROOT / 'agents/codex.md')
 link(HOME / '.gemini/GEMINI.md', ROOT / 'agents/gemini.md')
-link(HOME / '.claude/CLAUDE.md', ROOT / 'global.md')
+for directory in CLAUDE_DIRS:
+    link(directory / 'CLAUDE.md', ROOT / 'global.md')
 old_rules_link = HOME / '.claude/rules'
 if old_rules_link.is_symlink() and not old_rules_link.exists():
     save(old_rules_link)
@@ -53,16 +57,16 @@ for skill_file in sorted((ROOT / 'skills').glob('*/SKILL.md')):
     skill = skill_file.parent
     if skill.name.startswith('.') or not skill_file.is_file():
         continue
-    for directory in ('.agents/skills', '.claude/skills'):
-        link(HOME / directory / skill.name, skill)
+    for directory in SKILL_DIRS:
+        link(directory / skill.name, skill)
 try:
     adhd_skill = sync_adhd_skill.refresh(HOME)
 except (OSError, ValueError, KeyError, tarfile.TarError, subprocess.SubprocessError) as error:
     print(f'Could not refresh i-have-adhd: {error}', file=sys.stderr)
     adhd_skill = HOME / '.local/share/i-have-adhd/current'
 if (adhd_skill / 'SKILL.md').is_file():
-    for directory in ('.agents/skills', '.claude/skills'):
-        link(HOME / directory / 'i-have-adhd', adhd_skill)
+    for directory in SKILL_DIRS:
+        link(directory / 'i-have-adhd', adhd_skill)
     if sys.platform == 'darwin' and HOME == Path.home().resolve():
         try:
             install_schedule(HOME, ROOT / 'scripts/sync_adhd_skill.py', HOME / '.local/share/i-have-adhd',
@@ -74,11 +78,15 @@ else:
     print('WARNING: i-have-adhd is NOT installed: every download failed and no earlier copy exists.', file=sys.stderr)
 # pstack: Claude Code installs the plugin; other agents get a synced copy in ~/.agents/skills.
 if HOME == Path.home().resolve() and shutil.which('claude'):
-    try:
-        subprocess.run(['claude', 'plugin', 'install', 'pstack', '--marketplace', 'cursor/plugins'],
-                       check=True, timeout=300, stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    except (OSError, subprocess.SubprocessError) as error:
-        print(f'Could not install the pstack plugin for Claude Code: {error}', file=sys.stderr)
+    for directory in CLAUDE_DIRS:
+        env = {key: value for key, value in os.environ.items() if key != 'CLAUDE_CONFIG_DIR'}
+        if directory != HOME / '.claude':
+            env['CLAUDE_CONFIG_DIR'] = str(directory)
+        try:
+            subprocess.run(['claude', 'plugin', 'install', 'pstack', '--marketplace', 'cursor/plugins'], env=env,
+                           check=True, timeout=300, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f'Could not install the pstack plugin for Claude Code in {directory}: {error}', file=sys.stderr)
 try:
     pstack = sync_pstack.refresh(HOME)
 except (OSError, ValueError, IndexError, subprocess.SubprocessError) as error:
@@ -99,7 +107,7 @@ if (pstack / 'skills/poteto-mode/SKILL.md').is_file():
 else:
     print('WARNING: pstack is NOT installed for Codex, Gemini or Cursor: the download failed and no earlier copy exists.', file=sys.stderr)
 # Remove links to skills since deleted from this repo or from pstack upstream.
-for folder in (HOME / '.agents/skills', HOME / '.claude/skills'):
+for folder in SKILL_DIRS:
     for entry in sorted(folder.iterdir()) if folder.is_dir() else []:
         if not entry.is_symlink() or entry.exists():
             continue
@@ -116,15 +124,16 @@ def write_json(settings, config):
     temp.chmod(mode)
     os.replace(temp, settings)
 # Claude SessionStart hook; scripts/session_start.sh says why.
-settings = HOME / '.claude/settings.json'
-config = json.loads(settings.read_text()) if settings.exists() else {}
 refresh = shlex.quote(str(ROOT / 'scripts/session_start.sh'))
-starts = config.setdefault('hooks', {}).setdefault('SessionStart', [])
-kept = [e for e in starts if not any(h.get('command', '').endswith('scripts/session_start.sh') for h in e.get('hooks', []))]
-updated = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
-if starts != updated:
-    config['hooks']['SessionStart'] = updated
-    write_json(settings, config)
+for directory in CLAUDE_DIRS:
+    settings = directory / 'settings.json'
+    config = json.loads(settings.read_text()) if settings.exists() else {}
+    starts = config.setdefault('hooks', {}).setdefault('SessionStart', [])
+    kept = [e for e in starts if not any(h.get('command', '').endswith('scripts/session_start.sh') for h in e.get('hooks', []))]
+    updated = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
+    if starts != updated:
+        config['hooks']['SessionStart'] = updated
+        write_json(settings, config)
 settings = HOME / '.gemini/settings.json'
 config = json.loads(settings.read_text()) if settings.exists() else {}
 context = config.setdefault('context', {})

@@ -47,6 +47,11 @@ Claude reads the shared source directly. Codex and Gemini receive complete
 generated files. Cursor receives a generated rule with `alwaysApply: true`.
 The installer also enables Gemini discovery of `AGENTS.md` alongside `GEMINI.md`.
 
+Claude Code profiles get the same setup. A profile is a `~/.claude-<name>` folder
+that holds its own `.claude.json`, used with `CLAUDE_CONFIG_DIR=~/.claude-<name>`.
+The installer links `CLAUDE.md` and the skills there, adds the SessionStart hook to
+its `settings.json`, and installs the pstack plugin into it.
+
 Personal skills live in `skills/<skill-name>/SKILL.md`. The installer links each
 skill folder individually into these user-level discovery locations:
 
@@ -54,6 +59,7 @@ skill folder individually into these user-level discovery locations:
 | --- | --- |
 | `~/.agents/skills/<skill-name>` | Codex, Gemini CLI, Cursor |
 | `~/.claude/skills/<skill-name>` | Claude Code |
+| `~/.claude-<name>/skills/<skill-name>` | Claude Code profiles |
 
 These locations follow the documented discovery paths for
 [Codex](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills),

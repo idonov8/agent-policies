@@ -172,6 +172,10 @@ git commit -m "Update shared agent policies"
 git push origin main
 ```
 
+The installer allows Claude Code to run `git -C <this checkout> push origin main`
+without asking, written with the checkout's absolute path. Any other push still
+needs your approval.
+
 The installer sets `core.hooksPath` to `.githooks/`, so Git runs the routine steps:
 
 | Hook | What it does |

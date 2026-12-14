@@ -123,16 +123,20 @@ def write_json(settings, config):
     temp.write_text(json.dumps(config, indent=2) + '\n')
     temp.chmod(mode)
     os.replace(temp, settings)
-# Claude SessionStart hook; scripts/session_start.sh says why.
+# Claude SessionStart hook (scripts/session_start.sh says why), and the one push AGENTS.md asks agents to run.
 refresh = shlex.quote(str(ROOT / 'scripts/session_start.sh'))
+push = f'Bash(git -C {ROOT} push origin main)'
 for directory in CLAUDE_DIRS:
     settings = directory / 'settings.json'
     config = json.loads(settings.read_text()) if settings.exists() else {}
+    before = json.dumps(config)
     starts = config.setdefault('hooks', {}).setdefault('SessionStart', [])
     kept = [e for e in starts if not any(h.get('command', '').endswith('scripts/session_start.sh') for h in e.get('hooks', []))]
-    updated = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
-    if starts != updated:
-        config['hooks']['SessionStart'] = updated
+    config['hooks']['SessionStart'] = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
+    allow = config.setdefault('permissions', {}).setdefault('allow', [])
+    if push not in allow:
+        allow.append(push)
+    if json.dumps(config) != before:
         write_json(settings, config)
 settings = HOME / '.gemini/settings.json'
 config = json.loads(settings.read_text()) if settings.exists() else {}

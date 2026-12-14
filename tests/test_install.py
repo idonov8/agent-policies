@@ -171,6 +171,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(starts[0], own)
         command = starts[1]['hooks'][0]['command']
         self.assertEqual(command, str(self.repo / 'scripts/session_start.sh'))
+        self.assertEqual(config['permissions']['allow'], [f'Bash(git -C {self.repo} push origin main)'])
 
     def test_upstream_skill_refreshes_and_survives_failed_download(self):
         self.install()

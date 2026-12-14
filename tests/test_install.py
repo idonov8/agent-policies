@@ -41,7 +41,7 @@ class InstallTests(unittest.TestCase):
         self.archive = self.home / 'upstream.tar.gz'
         self.git_repo = self.home / 'upstream-repo'
         self.pstack_repo = self.home / 'pstack-upstream'
-        self.env = {**{k: v for k, v in os.environ.items() if k != 'CLAUDE_CONFIG_DIR'}, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
+        self.env = {**{k: v for k, v in os.environ.items() if k not in ('CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_REMOTE')}, 'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}',
                     'SKILL_ARCHIVE': str(self.archive), 'SKILL_REPO': str(self.git_repo),
                     'PSTACK_REPO': str(self.pstack_repo), 'PSTACK_SHA': 'a' * 40}
         self.write_upstream('initial')
@@ -154,6 +154,14 @@ class InstallTests(unittest.TestCase):
         hook = json.loads((self.home / '.claude-work/settings.json').read_text())['hooks']['SessionStart']
         self.assertEqual(hook[0]['hooks'][0]['command'], str(self.repo / 'scripts/session_start.sh'))
         self.assertEqual(list((self.home / '.claude-notes').iterdir()), [])
+
+    def test_warns_until_the_weekly_pstack_update_has_run(self):
+        self.install()
+        self.assertIn('weekly pstack update has not run', self.stderr)
+        marker = self.home / '.local/state/agent-policies/pstack-review-last-run'
+        marker.write_text('2026-12-14T09:30:00Z\n')
+        self.install()
+        self.assertNotIn('weekly pstack update', self.stderr)
 
     def test_cloud_session_start_refresh_hook_keeps_other_hooks(self):
         settings = self.home / '.claude/settings.json'

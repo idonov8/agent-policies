@@ -135,7 +135,7 @@ which `skills/potido-mode` builds on, in two ways:
 
 | Agent | How pstack arrives | Updates |
 | --- | --- | --- |
-| Claude Code | `claude plugin install pstack --marketplace cursor/plugins`, run only for your real home directory | The plugin updates itself |
+| Claude Code | `claude plugin install pstack --marketplace cursor/plugins`, run only for your real home directory | Weekly, by the T3 scheduled task below |
 | Codex, Gemini CLI, Cursor | A shallow clone of `cursor/plugins` kept at `~/.local/share/pstack/current`, with each skill linked into `~/.agents/skills/` | On macOS, a LaunchAgent checks upstream daily at 12:20 and downloads only when `main` moved |
 
 Claude Code doesn't get the synced copy, so it never sees two copies of a
@@ -150,7 +150,23 @@ current entries with the manifest, preserve any later edits, then restore each
 original file, directory, or symlink. The installer itself has no automatic undo
 command.
 
-### 3. Reload and check
+### 3. Schedule the weekly pstack update
+
+Claude Code's copy of pstack updates only through a T3 scheduled task. T3 keeps
+scheduled tasks per machine, so create it on each new machine:
+
+| Setting | Value |
+| --- | --- |
+| Project | `agent-policies` |
+| Schedule | Weekly, Monday 09:30 local time |
+| Prompt | `Follow skills/potido-mode/upstream-review.md in ~/.config/agent-policies.` |
+
+Each run updates pstack in every Claude config folder, opens a thread that says
+what changed upstream and whether potido-mode diverged, and records the run in
+`~/.local/state/agent-policies/pstack-review-last-run`. Until that file is less
+than 8 days old, the installer warns that the task is missing.
+
+### 4. Reload and check
 
 Start fresh agent sessions or reload their instruction context:
 

@@ -148,6 +148,12 @@ updated = list(dict.fromkeys([*names, 'AGENTS.md']))
 if context.get('fileName') != updated:
     context['fileName'] = updated
     write_json(settings, config)
+# The weekly pstack update is a T3 scheduled task, kept per machine, so a new machine silently lacks it.
+last_review = HOME / '.local/state/agent-policies/pstack-review-last-run'
+stale = not last_review.exists() or datetime.now().timestamp() - last_review.stat().st_mtime > 8 * 86400
+if stale and os.environ.get('CLAUDE_CODE_REMOTE') != 'true':
+    print('WARNING: the weekly pstack update has not run on this machine in 8 days, so Claude Code keeps an old pstack. '
+          'Create its T3 scheduled task: see "Schedule the weekly pstack update" in the README.', file=sys.stderr)
 if (ROOT / '.git').exists():
     subprocess.run(['git', '-C', str(ROOT), 'config', 'core.hooksPath', '.githooks'], check=True)
 print('Installed. Private backups: ' + str(backup))

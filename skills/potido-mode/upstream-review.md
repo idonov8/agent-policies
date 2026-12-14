@@ -1,14 +1,35 @@
-# pstack upstream review
+# pstack weekly update and review
 
-Goal: tell Ido what changed in pstack since the last review, and whether
-potido-mode has diverged from it. A T3 scheduled task runs this weekly. Each run
-gets its own thread, and Ido replies there to act on the report.
+Goal: update pstack for Claude Code, then tell Ido what changed since the last
+review and whether potido-mode has diverged from it. A T3 scheduled task runs
+this weekly; the README's "Schedule the weekly pstack update" says how to set it
+up. Each run gets its own thread, and Ido replies there to act on the report.
 
 Work in `~/.config/agent-policies`. Run `git pull --ff-only`. If that fails
 because of local changes, report it and continue on the local copy. Never
 stash, reset, or discard Ido's work.
 
-## 1. Find the new commits
+## 1. Update pstack
+
+This run is what updates the Claude Code plugin. For `~/.claude`
+and for every `~/.claude-<name>` folder that holds a `.claude.json`, run these
+with `CLAUDE_CONFIG_DIR` unset for `~/.claude` and set to the folder otherwise:
+
+```sh
+claude plugin marketplace update cursor-plugins
+claude plugin update pstack@cursor-plugins
+```
+
+Note each folder's `version` in `plugins/installed_plugins.json` before and
+after. A failed update goes in the report; continue with the review. Then
+record the run, so the installer can tell a machine that lacks this task:
+
+```sh
+mkdir -p ~/.local/state/agent-policies
+date -u +%FT%TZ > ~/.local/state/agent-policies/pstack-review-last-run
+```
+
+## 2. Find the new commits
 
 1. Read `skills/potido-mode/upstream.json`.
 2. Clone `repo` with `--filter=blob:none` into your scratch directory, or fetch
@@ -17,13 +38,13 @@ stash, reset, or discard Ido's work.
 3. If `git rev-list --count <reviewed_commit>..<new> -- pstack` prints 0, reply
    "No pstack changes since `<reviewed_version>` (`<reviewed_on>`)." and stop.
 
-## 2. Read the changes
+## 3. Read the changes
 
 Read `git log --reverse <reviewed_commit>..<new> -- pstack` and the diff. If the
 diff is too large to read in one pass, split it by folder across subagents and
 merge their summaries.
 
-## 3. Check
+## 4. Check
 
 **Divergence.** Check every override and added principle in
 `skills/potido-mode/SKILL.md` against the changes. Look for:
@@ -38,9 +59,8 @@ merge their summaries.
 - An override that now replaces upstream behavior instead of adding to it. That
   is the signal to consider forking.
 
-**Installed copies.** The Claude Code plugin's `version` is in
-`~/.claude/plugins/installed_plugins.json`; compare it with upstream
-`pstack/.cursor-plugin/plugin.json`. The copy for other agents records its
+**Installed copies.** Each Claude config folder's plugin `version`, from step 1,
+should match upstream `pstack/.cursor-plugin/plugin.json`. The copy for other agents records its
 commit in `~/.local/share/pstack/current/.upstream-commit`, and every skill in
 it should be linked in `~/.agents/skills`.
 
@@ -50,12 +70,13 @@ The verdict is one of:
 - **Needs overlay edit.** Show the proposed diff to `potido-mode/SKILL.md`.
 - **Consider forking.** Say which overrides replace upstream behavior.
 
-## 4. Report in this thread
+## 5. Report in this thread
 
 Keep it short: Ido reads it to decide whether to act. Report findings, not the
 checks that passed.
 
-1. One line: the version range and the verdict.
+1. One line: the version range and the verdict. When step 1 changed the
+   installed version, add "Updated to <version>; new sessions load it."
 2. What changed, as a few bullets, one per change that matters to Ido, each
    with its commit link (`https://github.com/cursor/plugins/commit/<sha>`).
    Merge small related changes, and skip typo-only and formatting-only ones.
@@ -64,11 +85,13 @@ checks that passed.
 
 No tables or per-check rows unless several findings need comparing.
 
-## 5. Record the review
+## 6. Record the review
 
 Don't edit `potido-mode/SKILL.md`. Ido decides on overlay edits in this thread.
 
 If the verdict is "In sync", set `reviewed_commit`, `reviewed_version`, and
-`reviewed_on` in `upstream.json`, then commit and push to `main` with the
-message `Review pstack <old version>..<new version>`. Otherwise leave
+`reviewed_on` in `upstream.json`, then commit with the message
+`Review pstack <old version>..<new version>` and push with
+`git -C ~/.config/agent-policies push origin main`, `~` expanded to the absolute
+path. Otherwise leave
 `upstream.json` alone, so next week's run raises the open items again.

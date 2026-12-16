@@ -39,6 +39,26 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Make sure I can't miss it: put it at the top of your reply and keep raising it
   until I've decided.
 
+## Thread status emoji
+
+- If you can rename your thread (in T3 Code: `t3_thread_update` with
+  `action: "rename"`), start its title with one emoji for your current state,
+  so I can scan my thread list:
+
+  | Emoji | When |
+  | --- | --- |
+  | 🔴 | I must act now |
+  | ⛔️ | You can't continue without me |
+  | 🟢 | Your PR is ready to merge |
+  | 🧗 | You're hillclimbing |
+
+- 🔴 is for urgent harm, such as something broken in production. ⛔️ is for a
+  decision, access or input you need; ending a turn with a question doesn't count.
+  🟢 means checks pass and nothing is left for you to do.
+- Use one emoji at a time; if several apply, use the highest in the table. Keep
+  the rest of the title. Change the emoji when your state changes, and remove it
+  when none applies.
+
 ## iOS simulator
 
 - Before you use a local iOS simulator, follow the `simulator-queue` skill. Only

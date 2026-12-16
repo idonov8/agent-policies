@@ -40,7 +40,7 @@ framework details, and domain conventions in that project's AGENTS.md.
 ## Thread status emoji
 
 - Rename your thread to show what you're up to, by adding an emoji to the
-  start of its name:
+  start of its name. For example:
 
   | Emoji | When |
   | --- | --- |

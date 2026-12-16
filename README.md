@@ -166,7 +166,21 @@ what changed upstream and whether potido-mode diverged, and records the run in
 `~/.local/state/agent-policies/pstack-review-last-run`. Until that file is less
 than 8 days old, the installer warns that the task is missing.
 
-### 4. Reload and check
+### 4. Start the simulator queue (macOS, optional)
+
+T3 threads take turns on the Mac's iOS simulator with
+[`skills/simulator-queue`](skills/simulator-queue/SKILL.md). The installer links
+the skill but doesn't start the queue. The first agent that needs the simulator
+asks you, or start it yourself:
+
+```sh
+~/.config/agent-policies/skills/simulator-queue/scripts/simq.py start
+```
+
+`simq status` shows who has the simulator, who waits and what happened recently.
+`simq stop` turns the queue off.
+
+### 5. Reload and check
 
 Start fresh agent sessions or reload their instruction context:
 
@@ -313,7 +327,8 @@ agent-policies/
 │   ├── sync_pstack.py          # Refresh the pstack copy for non-Claude agents
 │   └── schedule.py             # Daily macOS LaunchAgent for the two refreshers
 ├── tests/
-│   └── test_install.py          # Installer checks in temporary directories
+│   ├── test_install.py          # Installer checks in temporary directories
+│   └── test_simq.py             # Rules of the simulator-queue skill
 └── README.md
 ```
 

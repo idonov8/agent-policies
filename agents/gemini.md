@@ -39,6 +39,11 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Make sure I can't miss it: put it at the top of your reply and keep raising it
   until I've decided.
 
+## iOS simulator
+
+- Before you use a local iOS simulator, follow the `simulator-queue` skill. Only
+  one thread at a time may use it.
+
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.

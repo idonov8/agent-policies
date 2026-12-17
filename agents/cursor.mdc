@@ -54,6 +54,9 @@ framework details, and domain conventions in that project's AGENTS.md.
   | ⛔️ | You're blocked |
   | 🔴 | Requires immediate action |
 
+- Keep the emoji current. When your status changes, rename the thread again,
+  and remove an emoji that no longer applies, such as ⛔️ once you're unblocked.
+
 ## iOS simulator
 
 - Before you use a local iOS simulator, follow the `simulator-queue` skill. Only

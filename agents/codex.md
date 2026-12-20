@@ -47,10 +47,13 @@ framework details, and domain conventions in that project's AGENTS.md.
   | Emoji | When |
   | --- | --- |
   | 🧗 | You're hillclimbing |
-  | 🟢 | A PR you worked on is mergeable |
+  | 👷 | You're working on a regular task |
+  | 🟢 | Your PR is ready to merge |
   | ⛔️ | You're blocked |
   | 🔴 | Requires immediate action |
 
+- **Ready to merge** means the PR has been reviewed and has passed every step
+  you need to vouch for it, not just that GitHub shows it can merge.
 - Keep the emoji current. When your status changes, rename the thread again,
   and remove an emoji that no longer applies, such as ⛔️ once you're unblocked.
 

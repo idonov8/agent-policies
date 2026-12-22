@@ -19,6 +19,15 @@ framework details, and domain conventions in that project's AGENTS.md.
 - When I ask a question, answer it. Don't act until I ask you to; end with the
   action you'd take instead.
 
+## Default mode
+
+- Load the `potido-mode` skill before you start any task beyond a simple request
+  or question. Don't wait for me to type `/potido-mode`.
+- Simple means a question, a lookup, a single command, or a small edit where
+  what to change is already clear. If a simple task grows past that, load the
+  skill then.
+- If another agent started you, follow its brief instead of this section.
+
 ## Website previews and publishing
 
 - Default to local development and local previews so I can edit the files myself.

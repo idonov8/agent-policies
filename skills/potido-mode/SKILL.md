@@ -1,6 +1,6 @@
 ---
 name: potido-mode
-description: "Ido's version of pstack's poteto-mode. Use when the user types /potido-mode, or when Ido or a task brief asks for potido mode or poteto-mode. Runs poteto-mode with Ido's principles and overrides on top."
+description: "Ido's version of pstack's poteto-mode. Use by default for any task beyond a simple request or question, when the user types /potido-mode, or when Ido or a task brief asks for potido mode or poteto-mode. Runs poteto-mode with Ido's principles and overrides on top."
 ---
 
 # Potido mode
@@ -15,7 +15,8 @@ differences. The agent-policies installer installs pstack and keeps it updated.
      `installPath` taken from the `pstack@cursor-plugins` entry in
      `~/.claude/plugins/installed_plugins.json`.
    - Codex, Gemini CLI, and Cursor: `~/.agents/skills/poteto-mode/SKILL.md`.
-   - If neither exists, say so and stop.
+   - If neither exists, say so. Stop if Ido or a brief asked for this mode by
+     name. If it loaded by default, do the task without it.
 2. Outside Claude Code and Cursor, pstack names Cursor tools such as `Task`.
    Map each one to your own equivalent, or skip the step with a one-line note.
 3. Apply the overrides below. Where they disagree with poteto-mode, they win.

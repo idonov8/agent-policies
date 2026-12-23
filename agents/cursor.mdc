@@ -61,6 +61,7 @@ framework details, and domain conventions in that project's AGENTS.md.
   | 🧗 | You're hillclimbing |
   | 👷 | You're working on a regular task |
   | 🟢 | Your PR is ready to merge |
+  | 🙄 | You're waiting for input/review |
   | ⛔️ | You're blocked |
   | 🔴 | Requires immediate action |
 

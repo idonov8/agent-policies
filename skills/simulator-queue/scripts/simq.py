@@ -201,17 +201,21 @@ class Threads:
         return status, info.get('title')
 
 
+def read_state(queue):
+    path = queue.home / 'state.json'
+    return json.loads(path.read_text()) if path.exists() else {'holder': None, 'queue': [], 'outbox': []}
+
+
 @contextlib.contextmanager
 def locked_state(queue):
     queue.home.mkdir(parents=True, exist_ok=True)
-    path = queue.home / 'state.json'
     with open(queue.home / 'lock', 'w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        state = json.loads(path.read_text()) if path.exists() else {'holder': None, 'queue': [], 'outbox': []}
+        state = read_state(queue)
         yield state
         staged = queue.home / 'state.json.tmp'
         staged.write_text(json.dumps(state, indent=2) + '\n')
-        os.replace(staged, path)
+        os.replace(staged, queue.home / 'state.json')
 
 
 def output(*command):
@@ -354,6 +358,16 @@ def show(queue, state):
         print('\nRecent:\n' + '\n'.join((queue.home / 'log').read_text().splitlines()[-10:]))
 
 
+def check(queue, me):
+    if not is_running(queue):
+        return 0
+    holder = read_state(queue)['holder']  # without the lock, which a tick keeps while it asks T3 about threads
+    if holder and holder['thread'] == me:
+        return 0
+    print(f"{queue.command}: it is not this thread's turn on {queue.full_name}. Run `{queue.command} join` first.", file=sys.stderr)
+    return QUEUED
+
+
 def minutes(text):
     value = int(text)
     if not 1 <= value <= MAX_MINUTES:
@@ -371,6 +385,7 @@ def main(queue):
     command = commands.add_parser('renew', help=f'keep {queue.name} for longer')
     command.add_argument('--minutes', type=minutes, required=True, help='from now')
     commands.add_parser('status', help='show who has it, who waits and what happened')
+    commands.add_parser('check', help="for scripts: fail when the queue is running and it is not this thread's turn")
     commands.add_parser('start', help='set up the queue on this Mac and keep it running')
     commands.add_parser('stop', help='turn the queue off')
     commands.add_parser('tick', help='run by launchd every minute')
@@ -378,6 +393,8 @@ def main(queue):
     if args.command in ('start', 'stop'):
         return {'start': start, 'stop': stop}[args.command](queue)
     me = os.environ.get('T3CODE_THREAD_ID')
+    if args.command == 'check':
+        return check(queue, me)
     if args.command in ('join', 'leave', 'renew') and not me:
         sys.exit(f'{queue.command} needs a T3 thread to wake: T3CODE_THREAD_ID is not set. `{queue.command} status` works anywhere.')
     if args.command == 'join' and not is_running(queue):

@@ -166,7 +166,7 @@ what changed upstream and whether potido-mode diverged, and records the run in
 `~/.local/state/agent-policies/pstack-review-last-run`. Until that file is less
 than 8 days old, the installer warns that the task is missing.
 
-### 4. Start the simulator queue (macOS, optional)
+### 4. Start the simulator and Logic queues (macOS, optional)
 
 T3 threads take turns on the Mac's iOS simulator with
 [`skills/simulator-queue`](skills/simulator-queue/SKILL.md). The installer links
@@ -179,6 +179,14 @@ asks you, or start it yourself:
 
 `simq status` shows who has the simulator, who waits and what happened recently.
 `simq stop` turns the queue off.
+
+Threads that drive Logic Pro for Concerto take turns the same way, with
+[`skills/logic-queue`](skills/logic-queue/SKILL.md) and its `logicq` command. It is a
+separate queue that runs on `simq.py`'s code:
+
+```sh
+~/.config/agent-policies/skills/logic-queue/scripts/logicq.py start
+```
 
 ### 5. Reload and check
 
@@ -328,7 +336,7 @@ agent-policies/
 │   └── schedule.py             # Daily macOS LaunchAgent for the two refreshers
 ├── tests/
 │   ├── test_install.py          # Installer checks in temporary directories
-│   └── test_simq.py             # Rules of the simulator-queue skill
+│   └── test_simq.py             # Rules of the simulator and Logic queues
 └── README.md
 ```
 

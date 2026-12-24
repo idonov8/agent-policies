@@ -1,17 +1,13 @@
 """Queue rules on a fake clock, and the command itself against a fake t3."""
-import fcntl
 import json
 import os
 from pathlib import Path
-import plistlib
 import subprocess
 import sys
 import tempfile
 import unittest
 
-SKILLS = Path(__file__).resolve().parents[1] / 'skills'
-SCRIPT = SKILLS / 'simulator-queue/scripts/simq.py'
-LOGICQ = SKILLS / 'logic-queue/scripts/logicq.py'
+SCRIPT = Path(__file__).resolve().parents[1] / 'skills/simulator-queue/scripts/simq.py'
 sys.path.insert(0, str(SCRIPT.parent))
 import simq  # noqa: E402
 
@@ -40,7 +36,7 @@ class Rules(unittest.TestCase):
 
     def tick(self, after=0):
         self.now += after * MINUTE
-        simq.advance(simq.SIMULATOR, self.state, self.now, self.look)
+        simq.advance(self.state, self.now, self.look)
         simq.deliver(self.state, self.look, self.send)
 
     def holder(self):
@@ -153,7 +149,7 @@ class Rules(unittest.TestCase):
 
 
 class Command(unittest.TestCase):
-    """The fake t3 reports the threads in `running` as busy and records what is sent. Logic Pro is fake too."""
+    """The fake t3 reports the status in threads.json and records what is sent."""
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -171,42 +167,26 @@ else:
     print(json.dumps({{'thread': {{'title': 'T-' + thread, 'activeRunId': 'r' if running else None, 'status': 'running' if running else 'completed'}}}}))
 ''')
         self.t3.chmod(0o755)
-        (self.root / 'bin').mkdir()
-        self.tool('launchctl', f'''cd {self.root}
+        launchctl = self.root / 'bin/launchctl'
+        launchctl.parent.mkdir()
+        launchctl.write_text(f'''#!/bin/sh
 case $1 in
-  print) [ -e loaded/$(basename $2) ];;
-  bootstrap) touch loaded/$(basename $3 .plist);;
-  bootout) rm loaded/$(basename $2);;
-esac''')
-        self.loaded = self.root / 'loaded'
-        self.loaded.mkdir()
-        for label in ('com.idonov.simq', 'com.idonov.logicq'):
-            (self.loaded / label).touch()
-        self.tool('pgrep', 'exit 1')
-        self.tool('osascript', 'exit 1')
-        self.tool('ioreg', 'echo "<key>IOConsoleLocked</key> <false/>"')
-        self.env = {**os.environ, 'HOME': str(self.root), 'SIMQ_HOME': str(self.root / 'state'),
-                    'LOGICQ_HOME': str(self.root / 'logic-state'), 'T3CODE_CLI_PATH': str(self.t3),
-                    'PATH': f'{self.root / "bin"}{os.pathsep}{os.environ["PATH"]}'}
+  print) [ -e {self.root}/loaded ];;
+  bootstrap) touch {self.root}/loaded;;
+  bootout) rm {self.root}/loaded;;
+esac
+''')
+        launchctl.chmod(0o755)
+        (self.root / 'loaded').touch()
+        self.env = {**os.environ, 'HOME': str(self.root), 'SIMQ_HOME': str(self.root / 'state'), 'T3CODE_CLI_PATH': str(self.t3),
+                    'PATH': f'{launchctl.parent}{os.pathsep}{os.environ["PATH"]}'}
         self.running('')
-
-    def tool(self, name, script):
-        path = self.root / 'bin' / name
-        path.write_text(f'#!/bin/sh\n{script}\n')
-        path.chmod(0o755)
 
     def running(self, threads):
         (self.root / 'running').write_text(threads)
 
-    def run_script(self, script, thread, *args):
-        return subprocess.run([sys.executable, str(script), *args], env={**self.env, 'T3CODE_THREAD_ID': thread},
-                              capture_output=True, text=True, timeout=30)
-
     def simq(self, thread, *args):
-        return self.run_script(SCRIPT, thread, *args)
-
-    def logicq(self, thread, *args):
-        return self.run_script(LOGICQ, thread, *args)
+        return subprocess.run([sys.executable, str(SCRIPT), *args], env={**self.env, 'T3CODE_THREAD_ID': thread}, capture_output=True, text=True)
 
     def sent(self):
         path = self.root / 'sent'
@@ -235,72 +215,19 @@ esac''')
         state = json.loads((self.root / 'state/state.json').read_text())
         self.assertEqual(len(state['queue']), 7)
 
-    @unittest.skipUnless(sys.platform == 'darwin', 'start is for macOS')
+    @unittest.skipUnless(sys.platform == 'darwin', 'simq start is for macOS')
     def test_join_waits_for_a_yes_until_the_queue_is_started(self):
-        for script in (SCRIPT, LOGICQ):
-            with self.subTest(script.name):
-                loaded = self.loaded / f'com.idonov.{script.stem}'
-                loaded.unlink()
-                others = list(self.loaded.iterdir())
-                refused = self.run_script(script, 'a', 'join', 'test login')
-                self.assertEqual((refused.returncode, 'Ask Ido' in refused.stdout), (69, True), refused)
-                self.assertIn('NOT running', self.run_script(script, 'a', 'status').stdout)
-                command = self.root / '.local/bin' / script.stem
-                for path in (script, command):  # starting twice is harmless, also through the link
-                    started = self.run_script(path, 'a', 'start')
-                    self.assertEqual(started.returncode, 0, started)
-                    self.assertEqual(command.resolve(), script)
-                plist = plistlib.loads((self.root / f'Library/LaunchAgents/com.idonov.{script.stem}.plist').read_bytes())
-                self.assertEqual(plist['ProgramArguments'][1:], [str(script), 'tick'])
-                self.assertEqual(self.run_script(command, 'a', 'join', 'test login').returncode, 0)
-                self.run_script(script, 'a', 'stop')
-                self.assertEqual(self.run_script(script, 'b', 'join', 'test login').returncode, 69)
-                self.assertEqual(list(self.loaded.iterdir()), others)
-
-    def test_logic_and_the_simulator_are_taken_separately(self):
-        self.running('a b')
+        (self.root / 'loaded').unlink()
+        refused = self.simq('a', 'join', 'test login')
+        self.assertEqual((refused.returncode, 'Ask Ido' in refused.stdout), (69, True), refused)
+        self.assertIn('NOT running', self.simq('a', 'status').stdout)
+        for _ in range(2):  # starting twice is harmless
+            started = self.simq('a', 'start')
+            self.assertEqual(started.returncode, 0, started)
+        self.assertEqual((self.root / '.local/bin/simq').resolve(), SCRIPT)
         self.assertEqual(self.simq('a', 'join', 'test login').returncode, 0)
-        mine = self.logicq('b', 'join', 'round trip')
-        self.assertEqual((mine.returncode, 'Logic Pro is yours' in mine.stdout), (0, True), mine)
-        queued = self.logicq('a', 'join', 'merge tests')
-        self.assertEqual((queued.returncode, 'T-b has Logic Pro until' in queued.stdout), (75, True), queued)
-        self.assertNotIn('simulator', mine.stdout + queued.stdout)
-        self.running('b')  # a ended its turn
-        self.logicq('b', 'leave')
-        self.assertRegex(self.sent(), r'^a logicq: Logic Pro is yours for 30 minutes. Run `logicq join` to confirm.*merge tests')
-        self.assertIn('In use: T-a', self.simq('b', 'status').stdout)
-
-    def test_check_lets_a_script_run_only_for_the_holder(self):
-        def assert_refused(thread):
-            done = self.logicq(thread, 'check')
-            self.assertEqual((done.returncode, done.stdout, 'Run `logicq join`' in done.stderr), (75, '', True), done)
-
-        def assert_allowed(thread):
-            done = self.logicq(thread, 'check')
-            self.assertEqual((done.returncode, done.stdout, done.stderr), (0, '', ''))
-
-        assert_refused('a')  # the queue runs, but nobody has joined
-        self.logicq('a', 'join', 'round trip')
-        with open(self.root / 'logic-state/lock') as lock:  # a tick keeps the lock while it waits for T3
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            assert_allowed('a')
-            assert_refused('b')
-        (self.loaded / 'com.idonov.logicq').unlink()
-        assert_allowed('b')
-
-    def test_logicq_status_says_what_logic_is_doing(self):
-        self.tool('osascript', f'touch {self.root}/launched')
-        self.assertIn('Logic Pro is not running', self.logicq('a', 'status').stdout)
-        self.assertFalse((self.root / 'launched').exists(), 'asking a closed Logic for its projects opens it')
-        self.tool('pgrep', '[ "$*" = "-x Logic Pro" ] && echo 42')
-        for script, said in (('echo', 'no project open'), ('echo "A, b.logicx"; echo c.logicx', '- A, b.logicx\n- c.logicx\n'),
-                             ('exit 1', 'does not answer'), ('exec sleep 60', 'does not answer')):
-            self.tool('osascript', script)
-            status = self.logicq('a', 'status').stdout
-            self.assertIn(said, status)
-            self.assertNotIn('locked', status)
-        self.tool('ioreg', 'printf "<key>IOConsoleLocked</key>\\n\\t<true/>\\n"')
-        self.assertIn('screen is locked', self.logicq('a', 'status').stdout)
+        self.simq('a', 'stop')
+        self.assertEqual(self.simq('b', 'join', 'test login').returncode, 69)
 
 
 if __name__ == '__main__':

@@ -36,7 +36,7 @@ class Rules(unittest.TestCase):
 
     def tick(self, after=0):
         self.now += after * MINUTE
-        simq.advance(self.state, self.now, self.look)
+        simq.advance(simq.SIMULATOR, self.state, self.now, self.look)
         simq.deliver(self.state, self.look, self.send)
 
     def holder(self):

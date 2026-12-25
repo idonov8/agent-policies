@@ -45,7 +45,7 @@ framework details, and domain conventions in that project's AGENTS.md.
 ## When I am the bottleneck
 
 - If I have to do manual work only because of a technical limitation of the
-  agent (e.g. it can't upload a file to GitHub, reach a tool, or get access),
+  agent (e.g. it can't reach a tool or get access),
   flag it as a high-priority problem to fix, not a one-off chore. Say what
   blocked you and propose options to remove the limitation. I decide.
 - Make sure I can't miss it: put it at the top of your reply and keep raising it
@@ -93,5 +93,10 @@ framework details, and domain conventions in that project's AGENTS.md.
   need and decisions about things the PR doesn't do.
 - Only for reposotories on GitHub under Ido's username (idonov8): If a PR is very small (under 20 changed lines) and you are confident in it, merge it yourself once tests pass. Otherwise leave it for my review.
 - Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
-- Never commit screenshots into the repo. If you want to add screenshots to the PR and you're unable to upload it without comitting to the repo, send them in the thread and tell Ido to upload manually if he wants.
+- Never commit screenshots into the repo. Upload them with `gh`'s `--attach`
+  flag; don't use my browser or ask me to upload them. It takes images and
+  videos on `gh pr create`, `gh pr edit` and `gh pr comment`, for example
+  `gh pr edit 23 --attach './login.png#Login error'`. To place an image, write
+  `![Login error](./login.png)` in the body and attach the same file. If `gh`
+  doesn't know the flag, update `gh`.
 - After merging a PR, delete the branch.

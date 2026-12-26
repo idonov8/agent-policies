@@ -36,6 +36,19 @@ playbooks, and `worker.md` when they conflict. Known conflicts:
 `cursor-team-kit` isn't installed. Use `/simplify` where poteto-mode says
 `/deslop`, and the `run` skill where it says `control-ui` or `control-cli`.
 
+### Why
+
+The `why` skill checks sources beyond git and PRs only if the trail is thin.
+Always check them:
+
+- Search every connected tool that could hold this project's decisions, such as
+  Linear, Notion, Slack, or Google Drive. Find them in your tool list, including
+  deferred tools, and in what the repo's docs, commits, and PRs link to.
+- Search by ticket ID, PR link, feature name, and author, around the dates of
+  the change. Stay in the workspace that belongs to this project, and only read.
+- Cite these like commits. Say which tools you searched, which had nothing, and
+  which you couldn't reach. If sources disagree, show both with their dates.
+
 ### Principles
 
 Add these to poteto-mode's Principles index. Read each leaf skill in full before

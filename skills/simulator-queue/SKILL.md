@@ -47,14 +47,14 @@ message. It confirms that the simulator is still yours.
 ## 3. Give it back
 
 Stop your Metro, leave the simulator booted, and run `simq leave` as soon as you're
-done. Don't hold it while you write code; join again for the next check.
+done. The queue shuts the simulator down when nobody takes it within 5 minutes. Don't hold it while you write code; join again for the next check.
 
 If you end your turn while something still runs on the simulator, or you need
 longer than you said, run `simq renew --minutes N` first.
 
 ## When you lose it
 
-Only when another thread is waiting:
+When another thread is waiting:
 
 | You | Then |
 | --- | --- |
@@ -62,6 +62,9 @@ Only when another thread is waiting:
 | Are waiting for Ido's answer | You lose it after 10 min |
 | Still work 30 min past your estimate | You lose it |
 | Failed, e.g. on a usage limit | You go back to the front of the queue |
+
+When nobody is waiting, you lose it once your time is up and your turn has been over
+for 10 min. The simulator then shuts down, so renew if something still runs on it.
 
 State and log are in `~/.local/state/simq/`. For overnight runs the Mac must be
 plugged in with the lid open, and T3 Code running.

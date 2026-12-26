@@ -4,6 +4,7 @@
 `join` takes the simulator or queues this T3 thread for it. `leave` hands it to the next
 thread and wakes that thread with a T3 message. `start` makes launchd run `tick` every
 minute, which does the same when a holder finished without leaving, so nobody has to coordinate.
+`tick` also shuts the simulator down once nobody has needed it for a few minutes.
 """
 import argparse
 import contextlib
@@ -24,6 +25,7 @@ NUDGE_AFTER = 2 * MINUTE     # a holder's turn has been over this long
 ANSWER_WITHIN = 10 * MINUTE  # then it has this long to answer
 OVERRUN = 30 * MINUTE        # a holder still working may overrun by this much
 RETRY_FAILED = 15 * MINUTE   # a thread whose run failed, e.g. on a usage limit
+SHUT_DOWN_AFTER = 5 * MINUTE  # the next thread may take it over booted until then
 FORGET_AFTER = 24 * 60 * MINUTE
 MAX_MINUTES = 240
 METRO_PORT = 8081
@@ -35,7 +37,7 @@ WAKE = ('simq: the iOS simulator is yours for {minutes} minutes. Run `simq join`
 NUDGE = ('simq: you hold the iOS simulator, your turn is over and other threads are waiting. '
          'Done with it: run `simq leave`. Something of yours is still running on it: run `simq renew --minutes N`. '
          'Without either, it goes to the next thread in 10 minutes.')
-LOST = ('simq: the iOS simulator went to the next thread because {why}. Do not touch it. '
+LOST = ('simq: you no longer have the iOS simulator because {why}. Do not touch it. '
         'If you still need it, run `simq join` again.')
 
 
@@ -51,6 +53,7 @@ def grant(state, entry, now):
     state['queue'] = [e for e in state['queue'] if e['thread'] != entry['thread']]
     state['holder'] = {**entry, 'since': now, 'until': now + entry['minutes'] * MINUTE,
                        'renewed': False, 'idle_since': None, 'nudged_at': None}
+    state.pop('free_since', None)
 
 
 def why_release(state, now, look):
@@ -70,8 +73,9 @@ def why_release(state, now, look):
         if now < holder['until']:
             return None
         holder.update(renewed=False, nudged_at=None)
-    if not state['queue']:
-        return None
+    if not state['queue']:  # nobody to hand it to, but it must not stay on for a thread that is done
+        over = now >= holder['until'] and now - holder['idle_since'] >= ANSWER_WITHIN
+        return 'its time was up and it was not using it' if over else None
     if status == 'asking':  # a message would be taken as Ido's answer, so it can't be nudged
         return 'it was waiting for an answer' if now - holder['idle_since'] >= ANSWER_WITHIN else None
     if holder['nudged_at']:
@@ -88,7 +92,7 @@ def advance(state, now, look, log=lambda line: None):
     why = holder and why_release(state, now, look)
     if why:
         log(f'took it from {holder["title"]}: {why}')
-        state['holder'] = None
+        state.update(holder=None, free_since=now)
         forget_messages(state, holder['thread'])
         if look(holder['thread']) == 'failed':
             entry = {key: holder[key] for key in ('thread', 'title', 'reason', 'minutes', 'joined')}
@@ -108,6 +112,15 @@ def advance(state, now, look, log=lambda line: None):
             log(f'gave it to {entry["title"]} and woke it: {entry["reason"]}')
             state['outbox'].append({'kind': 'wake', 'thread': entry['thread'], 'text': WAKE.format(**entry)})
             return
+
+
+def shut_down_when_unused(state, now, in_use, shut_down, log=lambda line: None):
+    """Turn the simulator off after a thread gave it back and nobody took it. One booted by hand is left alone."""
+    if state['holder'] or 'free_since' not in state or now - state['free_since'] < SHUT_DOWN_AFTER or in_use():
+        return
+    if shut_down():
+        del state['free_since']
+        log('shut the simulator down: nobody needed it')
 
 
 def deliver(state, look, send):
@@ -209,6 +222,19 @@ def print_in_use():
         print('Running now. If it is not yours, check whose it is before you stop or reuse it:', *lines, sep='\n')
 
 
+def in_use():
+    """A build or test skipped the queue, or Ido has the Simulator window in front."""
+    front = output('lsappinfo', 'info', '-only', 'name', output('lsappinfo', 'front'))
+    return bool(output('pgrep', '-x', 'xcodebuild')) or '"Simulator"' in front
+
+
+def shut_down():
+    try:
+        return subprocess.run(['xcrun', 'simctl', 'shutdown', 'all'], capture_output=True, timeout=90).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
 def service():
     return f'gui/{os.getuid()}/{LABEL}'
 
@@ -293,7 +319,7 @@ def join(state, me, args, threads, now):
 def leave(state, me, now, threads):
     holder = state['holder']
     if holder and holder['thread'] == me:
-        state['holder'] = None
+        state.update(holder=None, free_since=now)
         log(f'{holder["title"]} left after {(now - holder["since"]) / MINUTE:.0f} min')
         print('Released.')
     elif any(e['thread'] == me for e in state['queue']):
@@ -367,6 +393,7 @@ def main():
             show(state)
         elif args.command == 'tick':
             advance(state, now, threads.look, log)
+            shut_down_when_unused(state, now, in_use, shut_down, log)
         deliver(state, threads.look, send)
     return code
 

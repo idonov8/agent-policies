@@ -74,14 +74,47 @@ class Rules(unittest.TestCase):
         self.assertEqual(self.holder(), 'a')
         self.tick(10)
         self.assertEqual(self.holder(), 'b')
-        self.assertTrue(self.told('a', 'went to the next thread'))
+        self.assertTrue(self.told('a', 'no longer have'))
 
-    def test_leaves_an_idle_holder_alone_while_nobody_waits(self):
+    def test_an_idle_holder_keeps_it_until_its_time_is_up_while_nobody_waits(self):
         self.hold('a', status='idle')
-        self.tick(5)
+        self.tick()
+        self.tick(29)
+        self.assertEqual(self.holder(), 'a')
+        self.tick(1)
+        self.assertIsNone(self.holder())
+        self.assertTrue(self.told('a', 'no longer have'))
+
+    def test_a_working_holder_keeps_it_past_its_time_while_nobody_waits(self):
+        self.hold('a')
         self.tick(500)
         self.assertEqual(self.holder(), 'a')
-        self.assertFalse(self.told('a', 'your turn is over'))
+
+    def shut_down_after(self, minutes, in_use=False, works=True):
+        self.now += minutes * MINUTE
+        calls = []
+        simq.shut_down_when_unused(self.state, self.now, lambda: in_use, lambda: calls.append(1) or works)
+        return bool(calls)
+
+    def released(self):
+        self.hold('a', status='idle')
+        self.tick()
+        self.tick(30)
+        self.assertIsNone(self.holder())
+
+    def test_shuts_the_simulator_down_once_after_nobody_took_it(self):
+        self.released()
+        self.assertFalse(self.shut_down_after(4))
+        self.assertFalse(self.shut_down_after(1, in_use=True))
+        self.assertTrue(self.shut_down_after(1, works=False))
+        self.assertTrue(self.shut_down_after(1))
+        self.assertFalse(self.shut_down_after(60))
+
+    def test_never_shuts_down_a_simulator_in_use_or_booted_outside_the_queue(self):
+        self.assertFalse(self.shut_down_after(60))
+        self.released()
+        self.hold('b')
+        self.assertFalse(self.shut_down_after(60))
 
     def test_a_renewed_holder_keeps_it_for_a_background_run_until_its_time_is_up(self):
         self.hold('a', status='idle')
@@ -116,10 +149,10 @@ class Rules(unittest.TestCase):
         self.tick()
         self.tick(10)
         self.assertEqual(self.holder(), 'b')
-        self.assertFalse(self.told('a', 'went to the next thread'))
+        self.assertFalse(self.told('a', 'no longer have'))
         self.status['a'] = 'busy'
         self.tick(400)
-        self.assertTrue(self.told('a', 'went to the next thread'))
+        self.assertTrue(self.told('a', 'no longer have'))
 
     def test_a_usage_limit_overnight_does_not_drain_the_queue(self):
         self.queue('a', 'b')

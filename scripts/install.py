@@ -115,6 +115,8 @@ for folder in SKILL_DIRS:
         if target.parent == ROOT / 'skills' or '.local/share/pstack/current/skills/' in str(target):
             save(entry)
             entry.unlink()
+if sys.platform == 'darwin':
+    link(HOME / '.local/bin/heavy', ROOT / 'scripts/heavy.py')
 def write_json(settings, config):
     save(settings)
     mode = settings.stat().st_mode & 0o777 if settings.exists() else 0o600
@@ -123,8 +125,10 @@ def write_json(settings, config):
     temp.write_text(json.dumps(config, indent=2) + '\n')
     temp.chmod(mode)
     os.replace(temp, settings)
-# Claude SessionStart hook (scripts/session_start.sh says why), and the one push AGENTS.md asks agents to run.
+# Claude SessionStart hook (scripts/session_start.sh says why), the hook that sends heavy commands through
+# the queue (scripts/heavy.py), and the one push AGENTS.md asks agents to run.
 refresh = shlex.quote(str(ROOT / 'scripts/session_start.sh'))
+queue = {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': shlex.quote(str(ROOT / 'scripts/heavy.py')) + ' hook', 'timeout': 10}]}
 push = f'Bash(git -C {ROOT} push origin main)'
 for directory in CLAUDE_DIRS:
     settings = directory / 'settings.json'
@@ -133,6 +137,10 @@ for directory in CLAUDE_DIRS:
     starts = config.setdefault('hooks', {}).setdefault('SessionStart', [])
     kept = [e for e in starts if not any(h.get('command', '').endswith('scripts/session_start.sh') for h in e.get('hooks', []))]
     config['hooks']['SessionStart'] = [*kept, {'hooks': [{'type': 'command', 'command': refresh}]}]
+    if sys.platform == 'darwin':
+        before_tools = config['hooks'].get('PreToolUse', [])
+        kept = [e for e in before_tools if not any(h.get('command', '').endswith('scripts/heavy.py hook') for h in e.get('hooks', []))]
+        config['hooks']['PreToolUse'] = [*kept, queue]
     allow = config.setdefault('permissions', {}).setdefault('allow', [])
     if push not in allow:
         allow.append(push)

@@ -75,6 +75,16 @@ framework details, and domain conventions in that project's AGENTS.md.
 - Before you use a local iOS simulator, follow the `simulator-queue` skill. Only
   one thread at a time may use it.
 
+## Heavy commands on my Mac
+
+- If the `heavy` command exists, run full builds, test suites, video or image
+  rendering and big data scripts through it: `heavy cargo test`. They then take
+  turns instead of overloading the Mac. It waits, so run it in the background
+  and go on with other work.
+- Don't start several heavy jobs side by side inside one, such as
+  `xargs -P3 ffmpeg`. Use `heavy --now` only for what takes a few seconds, and
+  never put a server or a watcher in the queue.
+
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.

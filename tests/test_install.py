@@ -181,6 +181,21 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(command, str(self.repo / 'scripts/session_start.sh'))
         self.assertEqual(config['permissions']['allow'], [f'Bash(git -C {self.repo} push origin main)'])
 
+    @unittest.skipUnless(sys.platform == 'darwin', 'the queue is for the Mac')
+    def test_heavy_command_and_its_hook_are_installed_once_beside_other_hooks(self):
+        settings = self.home / '.claude/settings.json'
+        settings.parent.mkdir()
+        own = {'matcher': 'Edit', 'hooks': [{'type': 'command', 'command': 'echo mine'}]}
+        settings.write_text(json.dumps({'hooks': {'PreToolUse': [own]}}))
+
+        self.install()
+        self.assertEqual(self.install(), [])
+
+        self.assertEqual((self.home / '.local/bin/heavy').resolve(), self.repo / 'scripts/heavy.py')
+        hooks = json.loads(settings.read_text())['hooks']['PreToolUse']
+        self.assertEqual(hooks[0], own)
+        self.assertEqual([hook['hooks'][0]['command'] for hook in hooks[1:]], [f'{self.repo}/scripts/heavy.py hook'])
+
     def test_upstream_skill_refreshes_and_survives_failed_download(self):
         self.install()
         paths = [self.home / directory / 'i-have-adhd' for directory in SKILL_PATHS]

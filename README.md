@@ -180,7 +180,15 @@ asks you, or start it yourself:
 `simq status` shows who has the simulator, who waits and what happened recently.
 `simq stop` turns the queue off.
 
-### 5. Reload and check
+### 5. Heavy commands take turns (macOS)
+
+The installer links [`scripts/heavy.py`](scripts/heavy.py) as `heavy`. Agents run
+builds, test suites and renders through it, one at a time, at low priority and with
+half the cores. A Claude Code hook turns back a command that skipped the queue. Other
+agents follow the rule in `global.md`. A job that runs longer than 30 minutes keeps
+running but no longer holds up the others. `heavy status` shows who runs and who waits.
+
+### 6. Reload and check
 
 Start fresh agent sessions or reload their instruction context:
 
@@ -328,6 +336,7 @@ agent-policies/
 │   └── schedule.py             # Daily macOS LaunchAgent for the two refreshers
 ├── tests/
 │   ├── test_install.py          # Installer checks in temporary directories
+│   ├── test_heavy.py            # The queue for heavy commands
 │   └── test_simq.py             # Rules of the simulator-queue skill
 └── README.md
 ```

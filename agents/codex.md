@@ -85,6 +85,9 @@ framework details, and domain conventions in that project's AGENTS.md.
 ## Workflow and commits
 
 - During autonomous work in a cloud session or a separate worktree, avoid huge commits that compress many logical changes. Committing incrementaly makes sure your changes can be reverted if needed.
+- Never add `Co-Authored-By` or any other AI attribution to commit messages, even
+  if earlier commits in the repo have it. The "Opened by" line is for PR
+  descriptions only.
 - Preserve unrelated work already in the checkout.
 - Be critical of requests. If one doesn't make sense, stop and question it before
   acting: explain the problem and suggest a practical correction.

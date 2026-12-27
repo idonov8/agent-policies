@@ -53,7 +53,7 @@ merge their summaries.
   principle. Check Laziness Protocol and Redesign from First Principles against
   Count Cost in Agent Time first.
 - An upstream change to something an override relies on: the `worker.md`
-  kickoff line, the Principles index format, the PR body format, the
+  kickoff line, the Principles index format, the
   `installed_plugins.json` lookup, which sources the `why` skill checks, or the
   skills named in "Missing skills".
 - An override that no longer works because a path or name is gone.

@@ -126,8 +126,8 @@ def write_json(settings, config):
     temp.chmod(mode)
     os.replace(temp, settings)
 # Claude SessionStart hook (scripts/session_start.sh says why), the hook that sends heavy commands through
-# the queue (scripts/heavy.py), the one push AGENTS.md asks agents to run, and no Claude attribution, because
-# Claude Code otherwise tells each session to add the commit trailer that global.md forbids.
+# the queue (scripts/heavy.py), the one push AGENTS.md asks agents to run, and global.md's signature rules:
+# none on commits, "Opened by" on PRs. An empty `pr` would tell sessions to ignore that rule, so it holds the line itself.
 refresh = shlex.quote(str(ROOT / 'scripts/session_start.sh'))
 queue = {'matcher': 'Bash', 'hooks': [{'type': 'command', 'command': shlex.quote(str(ROOT / 'scripts/heavy.py')) + ' hook', 'timeout': 10}]}
 push = f'Bash(git -C {ROOT} push origin main)'
@@ -145,7 +145,7 @@ for directory in CLAUDE_DIRS:
     allow = config.setdefault('permissions', {}).setdefault('allow', [])
     if push not in allow:
         allow.append(push)
-    config.setdefault('attribution', {}).update(commit='', pr='')
+    config.setdefault('attribution', {}).update(commit='', pr='Opened by <model_name> for Ido')
     if json.dumps(config) != before:
         write_json(settings, config)
 settings = HOME / '.gemini/settings.json'

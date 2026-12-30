@@ -163,7 +163,7 @@ class InstallTests(unittest.TestCase):
         self.install()
         self.assertNotIn('weekly pstack update', self.stderr)
 
-    def test_claude_attribution_is_off_and_other_settings_stay(self):
+    def test_claude_attribution_follows_the_policy_and_other_settings_stay(self):
         settings = self.home / '.claude/settings.json'
         settings.parent.mkdir()
         settings.write_text(json.dumps({'theme': 'auto', 'attribution': {'commit': 'Co-Authored-By: Someone'}}))
@@ -172,7 +172,7 @@ class InstallTests(unittest.TestCase):
         self.assertEqual(self.install(), [])
 
         config = json.loads(settings.read_text())
-        self.assertEqual(config['attribution'], {'commit': '', 'pr': ''})
+        self.assertEqual(config['attribution'], {'commit': '', 'pr': 'Opened by <model_name> for Ido'})
         self.assertEqual(config['theme'], 'auto')
 
     def test_cloud_session_start_refresh_hook_keeps_other_hooks(self):

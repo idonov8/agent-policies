@@ -69,6 +69,14 @@ The second line of every agent kickoff, right after the `worker.md` line, is
 `poteto-agent` reads poteto-mode on its own, so this line is the only way it
 sees these overrides.
 
+### Reviews and second opinions
+
+- Pick reviewers only from the `pstack-models.md` lists in your setup. If they
+  hold only Claude models, a second opinion is a fresh Opus agent that didn't
+  write the code, not poteto-mode's "another vendor's model".
+- Use Grok only when Ido asks for it by name. Never pick it as a fallback when
+  another model is unavailable.
+
 ## Upstream
 
 [`upstream.json`](upstream.json) records the last pstack commit Ido reviewed.

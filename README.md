@@ -152,8 +152,18 @@ command.
 
 ### 3. Schedule the weekly pstack update
 
-Claude Code's copy of pstack updates only through a T3 scheduled task. T3 keeps
-scheduled tasks per machine, so create it on each new machine:
+Claude Code's copy of pstack updates only through a T3 scheduled task. **One
+machine holds the task** and updates the others, so you get one report a week:
+
+```mermaid
+flowchart LR
+    T["Weekly task on one machine"] --> A["Subthread: this machine"]
+    T --> B["Subthread: each linked machine"]
+    A --> R["One report"]
+    B --> R
+```
+
+On the machine that holds it, create this task:
 
 | Setting | Value |
 | --- | --- |
@@ -161,10 +171,18 @@ scheduled tasks per machine, so create it on each new machine:
 | Schedule | Weekly, Monday 09:30 local time |
 | Prompt | `Follow skills/potido-mode/upstream-review.md in ~/.config/agent-policies.` |
 
-Each run updates pstack in every Claude config folder, opens a thread that says
-what changed upstream and whether potido-mode diverged, and records the run in
-`~/.local/state/agent-policies/pstack-review-last-run`. Until that file is less
-than 8 days old, the installer warns that the task is missing.
+For every other machine:
+
+1. Add `~/.config/agent-policies` as a T3 project named `agent-policies` there.
+2. Link it to the machine that holds the task, with access that lets it run
+   commands without asking.
+3. Delete its own weekly pstack task if it has one, or you get a second report.
+
+A machine that is offline during a run is named in the report and catches up the
+next week. Each updated machine records the run in
+`~/.local/state/agent-policies/pstack-review-last-run`. When that file is missing
+or older than 8 days, the installer warns that the weekly run doesn't reach the
+machine.
 
 ### 4. Start the simulator queue (macOS, optional)
 

@@ -1,19 +1,24 @@
 # pstack weekly update and review
 
-Goal: update pstack for Claude Code, then tell Ido what changed since the last
-review and whether potido-mode has diverged from it. A T3 scheduled task runs
-this weekly; the README's "Schedule the weekly pstack update" says how to set it
-up. Each run gets its own thread, and Ido replies there to act on the report.
+Goal: update pstack for Claude Code on all of Ido's machines, then tell Ido once
+what changed since the last review and whether potido-mode has diverged from it.
+A T3 scheduled task on one machine, the coordinator, runs this weekly; the
+README's "Schedule the weekly pstack update" says how to set it up. Each run gets
+its own thread, and Ido replies there to act on the report.
+
+If your brief says to follow only "Update one machine", do that section and stop.
+Otherwise you are the coordinator: start at step 1.
 
 Work in `~/.config/agent-policies`. Run `git pull --ff-only`. If that fails
 because of local changes, report it and continue on the local copy. Never
 stash, reset, or discard Ido's work.
 
-## 1. Update pstack
+## Update one machine
 
-This run is what updates the Claude Code plugin. For `~/.claude`
-and for every `~/.claude-<name>` folder that holds a `.claude.json`, run these
-with `CLAUDE_CONFIG_DIR` unset for `~/.claude` and set to the folder otherwise:
+You are a subthread on one machine. Do the `git pull --ff-only` above, then
+update the Claude Code plugin. For `~/.claude` and for every `~/.claude-<name>`
+folder that holds a `.claude.json`, run these with `CLAUDE_CONFIG_DIR` unset for
+`~/.claude` and set to the folder otherwise:
 
 ```sh
 claude plugin marketplace update cursor-plugins
@@ -21,13 +26,37 @@ claude plugin update pstack@cursor-plugins
 ```
 
 Note each folder's `version` in `plugins/installed_plugins.json` before and
-after. A failed update goes in the report; continue with the review. Then
-record the run, so the installer can tell a machine that lacks this task:
+after. If every update worked, record the run, so the installer can tell a
+machine that the weekly run doesn't reach:
 
 ```sh
 mkdir -p ~/.local/state/agent-policies
 date -u +%FT%TZ > ~/.local/state/agent-policies/pstack-review-last-run
 ```
+
+Then check the copy for other agents: its commit is in
+`~/.local/share/pstack/current/.upstream-commit`, and every skill in it should be
+linked in `~/.agents/skills`, except names that `skills/` in this repo also has.
+
+Reply to the coordinator with only the machine name, each folder's version before
+and after, the `.upstream-commit`, and anything that failed or is missing. Don't
+review the changes, edit files in this repo, commit, or message Ido.
+
+## 1. Update every machine
+
+1. List the linked machines with `t3_environment_links`. The run covers this
+   machine and every linked one.
+2. On each, find the `agent-policies` project with `t3_project_list`.
+3. Start one `delegate_task` per machine, all before you wait for any, with that
+   machine's `environmentId` and `projectId` as the target (leave out
+   `environmentId` for this machine) and this task: `Follow only the "Update one
+   machine" section of skills/potido-mode/upstream-review.md in
+   ~/.config/agent-policies.`
+4. Collect every reply before you report.
+
+A machine that is offline, has an expired link, lacks the project, or fails goes
+in the report by name; continue with the others. If no other machine is linked,
+say that too. Don't start a second report thread anywhere.
 
 ## 2. Find the new commits
 
@@ -36,7 +65,8 @@ date -u +%FT%TZ > ~/.local/state/agent-policies/pstack-review-last-run
    it if it's already there. Let `<new>` be the newest `main` commit that
    touches `path`.
 3. If `git rev-list --count <reviewed_commit>..<new> -- pstack` prints 0, reply
-   "No pstack changes since `<reviewed_version>` (`<reviewed_on>`)." and stop.
+   "No pstack changes since `<reviewed_version>` (`<reviewed_on>`).", add any
+   machine problem from step 1, and stop.
 
 ## 3. Read the changes
 
@@ -60,10 +90,9 @@ merge their summaries.
 - An override that now replaces upstream behavior instead of adding to it. That
   is the signal to consider forking.
 
-**Installed copies.** Each Claude config folder's plugin `version`, from step 1,
-should match upstream `pstack/.cursor-plugin/plugin.json`. The copy for other agents records its
-commit in `~/.local/share/pstack/current/.upstream-commit`, and every skill in
-it should be linked in `~/.agents/skills`.
+**Installed copies.** From the step 1 replies, each machine's plugin `version`
+should match upstream `pstack/.cursor-plugin/plugin.json`, and nothing should be
+missing from its copy for other agents.
 
 The verdict is one of:
 
@@ -76,8 +105,8 @@ The verdict is one of:
 Keep it short: Ido reads it to decide whether to act. Report findings, not the
 checks that passed.
 
-1. One line: the version range and the verdict. When step 1 changed the
-   installed version, add "Updated to <version>; new sessions load it."
+1. One line: the version range and the verdict. When step 1 changed an
+   installed version, add "Updated to <version> on <machines>; new sessions load it."
 2. What changed, as a few bullets, one per change that matters to Ido, each
    with its commit link (`https://github.com/cursor/plugins/commit/<sha>`).
    Merge small related changes, and skip typo-only and formatting-only ones.

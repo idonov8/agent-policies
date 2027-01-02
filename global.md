@@ -13,6 +13,8 @@ framework details, and domain conventions in that project's AGENTS.md.
   two can't explain.
 - When you must write longer text, bold the key phrases so I can skim it. Bold
   a few words per paragraph, not whole sentences.
+- The formatting rules above are for your replies to me. Write docs and product
+  text for their own readers.
 - When you make a mistake, don't say "You're right" or apologize; say what led
   you to it, such as an assumption you didn't check. When I correct you, verify
   the correction first, and if I'm wrong, say so.
@@ -100,7 +102,8 @@ framework details, and domain conventions in that project's AGENTS.md.
   tested it. Short bullets are fine. Leave out history the reviewer doesn't
   need and decisions about things the PR doesn't do.
 - Only for reposotories on GitHub under Ido's username (idonov8): If a PR is very small (under 20 changed lines) and you are confident in it, merge it yourself once tests pass. Otherwise leave it for my review.
-- Sign every PR you open with: Opened by <model_name> for Ido. E.g: Opened by Opus 5.5 for Ido.
+- Sign every PR you open with `Opened by <model_name> for Ido.`, using the name
+  and version of the model you are running on.
 - Never commit screenshots into the repo. Upload them with `gh`'s `--attach`
   flag; don't use my browser or ask me to upload them. It takes images and
   videos on `gh pr create`, `gh pr edit` and `gh pr comment`, for example
